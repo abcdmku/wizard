@@ -73,13 +73,10 @@ export function FlowPage({ flow }: { readonly flow: FlowEntry }) {
             <p>{graph.description}</p>
           </div>
           <div className="flow-links">
-            <a className="button button-line" href={`${site.repositoryUrl}/blob/main/${source}`}>
+            <a className="button button-line" href={`${site.sourceUrl}/${source}`}>
               Code
             </a>
-            <a
-              className="button button-line"
-              href={`${site.repositoryUrl}/blob/main/docs/flows/${slug}.md`}
-            >
+            <a className="button button-line" href={`${site.sourceUrl}/docs/flows/${slug}.md`}>
               Guide
             </a>
           </div>

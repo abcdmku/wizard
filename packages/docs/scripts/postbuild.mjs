@@ -4,6 +4,7 @@
  *   1. index the prerendered HTML with Pagefind → dist/client/pagefind/
  *   2. generate the TypeDoc reference from the built declarations → dist/client/typedoc/
  *   3. verify that every page of the manifest was prerendered
+ *   4. write a redirect for every address that moved
  * The publishable site is `dist/client`.
  */
 import { cpSync, existsSync, rmSync, writeFileSync } from 'node:fs'
@@ -14,6 +15,7 @@ import { Application } from 'typedoc'
 import { resolveBasePath } from '../lib/build-environment.mjs'
 import { buildDocsManifest } from '../lib/docs-manifest.mjs'
 import { flowPaths } from '../lib/flow-paths.mjs'
+import { writeRedirects } from '../lib/redirects.mjs'
 
 const docsRoot = fileURLToPath(new URL('..', import.meta.url))
 const client = resolve(docsRoot, 'dist', 'client')
@@ -72,6 +74,9 @@ if (missing.length > 0) {
   process.exit(1)
 }
 console.log(`[postbuild] ${expected.length} pages prerendered, site ready in dist/client`)
+
+// 4. Old addresses lead to the page that replaced them.
+console.log(`[postbuild] ${writeRedirects(client, base)} redirects written`)
 
 if (process.env.GITHUB_SHA && process.env.GITHUB_REPOSITORY) {
   const revision = {

@@ -264,6 +264,8 @@ From `@openwizard/core/inspect`, except `replay`.
 | `formatTrace(events, { all? })` | One line of text per event |
 | `replay(wizard, events, { context })` | The state those events lead to. Runs none of your functions |
 
+`toSVG`, `toFlowMap` and `stepsAround` arrive in the release after `0.1.0-next.1`.
+
 The fingerprint tracks structure and schemas. Compare the whole page to see description and retry changes. Child steps include their wizard's own policies, hooks and schemas under `node.child`. An absent concurrency limit means the wizard allows unbounded parallel work.
 
 | Warning | Meaning |

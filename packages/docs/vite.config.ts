@@ -7,7 +7,7 @@ import rehypePrettyCode from 'rehype-pretty-code'
 import rehypeSlug from 'rehype-slug'
 import remarkGfm from 'remark-gfm'
 import { defineConfig } from 'vite'
-import { resolveBasePath } from './lib/build-environment.mjs'
+import { resolveBasePath, resolveSourceBranch } from './lib/build-environment.mjs'
 import { codeThemes } from './lib/code-theme.mjs'
 import { buildDocsManifest } from './lib/docs-manifest.mjs'
 import { flowPaths } from './lib/flow-paths.mjs'
@@ -17,7 +17,7 @@ import { docsManifestPlugin, flowsPlugin, monacoLibsPlugin } from './lib/vite-pl
 const docsRoot = fileURLToPath(new URL('.', import.meta.url))
 const repoRoot = fileURLToPath(new URL('../..', import.meta.url))
 const pagesRoot = fileURLToPath(new URL('./pages', import.meta.url))
-const githubUrl = `https://github.com/${process.env.GITHUB_REPOSITORY ?? 'abcdmku/wizard'}`
+const sourceUrl = `https://github.com/${process.env.GITHUB_REPOSITORY ?? 'abcdmku/wizard'}/blob/${resolveSourceBranch()}`
 
 const base = resolveBasePath()
 const prerenderPages = [
@@ -28,6 +28,7 @@ const prerenderPages = [
 
 export default defineConfig({
   base,
+  define: { 'import.meta.env.VITE_SOURCE_URL': JSON.stringify(sourceUrl) },
   // Markdown imported from outside this package (READMEs, design docs) is compiled to modules
   // importing react / @mdx-js/react: `dedupe` resolves those from here, not from the repo root.
   resolve: { dedupe: ['react', 'react-dom', '@mdx-js/react'] },
@@ -44,7 +45,7 @@ export default defineConfig({
         remarkPlugins: [
           remarkGfm,
           [remarkCodeFrom, { repoRoot }],
-          [remarkRepoLinks, { repoRoot, pagesRoot, githubUrl }],
+          [remarkRepoLinks, { repoRoot, sourceUrl }],
           [remarkPageHead, { pagesRoot }],
         ],
         rehypePlugins: [

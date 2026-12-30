@@ -4,9 +4,8 @@
  * - `remarkCodeFrom` — a fenced block whose meta carries `file="<repo-relative path>"` gets its
  *   body from that file (optionally `lines="3-10,14"`), so the examples pages embed the REAL,
  *   tested sources and can never drift. Missing files fail the build.
- * - `remarkRepoLinks` — markdown imported from the repository (package READMEs, design docs,
- *   example READMEs) keeps its relative links working: a link to another repo file becomes the
- *   matching site page when there is one, and a GitHub URL otherwise.
+ * - `remarkRepoLinks` — a relative link to a repository file becomes its page on the site when it
+ *   has one, and a GitHub URL otherwise. A link to a missing file fails the build.
  */
 import { existsSync, readFileSync } from 'node:fs'
 import { basename, dirname, extname, relative, resolve } from 'node:path'
@@ -66,31 +65,29 @@ export function remarkCodeFrom({ repoRoot }) {
   }
 }
 
-/** Repo paths that have a page on the site (everything else links to GitHub). */
+/** Generated flow guides have a page on the site. Every other file opens in the repository. */
 function siteRouteFor(repoPath) {
-  const path = repoPath.replace(/\/$/, '')
-  if (path === 'README.md') return '/getting-started'
-  if (path === 'examples') return '/examples'
-  const packageReadme = path.match(/^packages\/([a-z0-9-]+)\/README\.md$/)
-  if (packageReadme && packageReadme[1] !== 'docs') return `/packages/${packageReadme[1]}`
-  if (/^examples\/\d\d-[a-z0-9-]+(?:\/README\.md)?$/.test(path)) return '/examples'
-  return null
+  const flow = repoPath.match(/^docs\/flows\/([\w-]+)\.md$/)?.[1]
+  return flow && (flow === 'README' ? '/flows' : `/flows/${flow}`)
 }
 
-/** @param {{ repoRoot: string, pagesRoot: string, githubUrl: string }} options */
-export function remarkRepoLinks({ repoRoot, pagesRoot, githubUrl }) {
+/**
+ * Pages link to files of the repository by relative path, so an editor can follow them.
+ * @param {{ repoRoot: string, sourceUrl: string }} options
+ */
+export function remarkRepoLinks({ repoRoot, sourceUrl }) {
   return (tree, file) => {
-    if (!file.path || toPosix(file.path).startsWith(toPosix(pagesRoot))) return
+    if (!file.path) return
     const rewrite = (node) => {
       const url = node.url
-      if (!url || /^(?:[a-z]+:|\/\/|\/|#)/i.test(url)) return
+      if (!url || /^(?:[a-z]+:|\/|#)/i.test(url)) return
       const [target, hash] = url.split('#')
-      const repoPath = toPosix(relative(repoRoot, resolve(dirname(file.path), target)))
-      if (repoPath.startsWith('..')) return
-      const route = hash?.startsWith('L') ? null : siteRouteFor(repoPath)
-      node.url = route
-        ? `${route}${hash ? `#${hash}` : ''}`
-        : `${githubUrl}/blob/main/${repoPath}${hash ? `#${hash}` : ''}`
+      const absolute = resolve(dirname(file.path), target)
+      const repoPath = toPosix(relative(repoRoot, absolute))
+      if (repoPath.startsWith('..') || !existsSync(absolute))
+        throw new Error(`${file.path}: link "${url}" does not lead to a file of the repository`)
+      const suffix = hash ? `#${hash}` : ''
+      node.url = (siteRouteFor(repoPath) ?? `${sourceUrl}/${repoPath}`) + suffix
     }
     visit(tree, 'link', rewrite)
     visit(tree, 'definition', rewrite)
