@@ -34,7 +34,7 @@ const receiptBoundary = Schema.toStandardSchemaV1(ActionReceiptSchema)
 const receiptsBoundary = Schema.toStandardSchemaV1(Schema.Array(ActionReceiptSchema))
 const scoreBoundary = Schema.toStandardSchemaV1(EscalationScoreSchema)
 
-export function makeDeliveryFlow(runtime: ManagedRuntime.ManagedRuntime<DeliveryEffects, never>) {
+function defineDeliveryFlow() {
   const assignment = runEffect(
     (args: RunArgs<DeliveryContext, DeliveryDeps>) =>
       Effect.gen(function* () {
@@ -60,7 +60,17 @@ export function makeDeliveryFlow(runtime: ManagedRuntime.ManagedRuntime<Delivery
       }),
     { mapError: mapActionFailure },
   )
-  const actInitial = runEffect(
+  const rescore = runEffect(
+    (args: RunArgs<DeliveryContext, DeliveryDeps>) =>
+      Effect.gen(function* () {
+        const nowMs = yield* Clock.currentTimeMillis
+        const score = yield* requireAnomaly(args.context, nowMs)
+        args.update({ score: score.score, band: score.band })
+        return score
+      }),
+    { mapError: mapActionFailure },
+  )
+  const respondToAnomaly = runEffect(
     (args: RunArgs<DeliveryContext, DeliveryDeps>) =>
       Effect.gen(function* () {
         const effects = yield* DeliveryEffects
@@ -90,40 +100,6 @@ export function makeDeliveryFlow(runtime: ManagedRuntime.ManagedRuntime<Delivery
       : context.band === 'P3'
         ? ('postInterventionTransit' as const)
         : ('dispatcherIntervention' as const)
-  const rescore = runEffect(
-    (args: RunArgs<DeliveryContext, DeliveryDeps>) =>
-      Effect.gen(function* () {
-        const nowMs = yield* Clock.currentTimeMillis
-        const score = yield* requireAnomaly(args.context, nowMs)
-        args.update({ score: score.score, band: score.band })
-        return score
-      }),
-    { mapError: mapActionFailure },
-  )
-  const reactToEscalation = runEffect(
-    (args: RunArgs<DeliveryContext, DeliveryDeps>) =>
-      Effect.gen(function* () {
-        const effects = yield* DeliveryEffects
-        const nowMs = yield* Clock.currentTimeMillis
-        const score = yield* requireAnomaly(args.context, nowMs)
-        if (args.context.lastActionBand === score.band) return []
-        const receipts = yield* Effect.forEach(score.actions, (action) =>
-          effects.perform({
-            tenantId: args.context.tenantId,
-            deliveryId: args.context.deliveryId,
-            action,
-            idempotencyKey: `${args.idempotencyKey}:${action}`,
-            score: score.score,
-          }),
-        )
-        args.update({
-          lastActionBand: score.band,
-          ...(score.band === 'P3' ? { anomalyResolved: true, procedureState: 'transit' } : {}),
-        })
-        return receipts
-      }),
-    { mapError: mapActionFailure },
-  )
   const pickup = (args: EventHookArgs<PickupConfirmedEvent, 'pickupConfirmed'>) => {
     args.update({ procedureState: 'transit' })
     if (!args.context.anomalyResolved && args.context.severity !== undefined)
@@ -176,6 +152,8 @@ export function makeDeliveryFlow(runtime: ManagedRuntime.ManagedRuntime<Delivery
   return defineWizard(
     {
       name: 'fleet-delivery',
+      description:
+        'Tracks a delivery from assignment to arrival and escalates temperature anomalies to dispatchers and operators.',
       version: 1,
       context: Schema.toStandardSchemaV1(DeliveryContextSchema),
       deps: boundary.trusted<DeliveryDeps>(),
@@ -240,7 +218,7 @@ export function makeDeliveryFlow(runtime: ManagedRuntime.ManagedRuntime<Delivery
           next: 'actInitial',
         }),
         actInitial: step({
-          run: actInitial,
+          run: respondToAnomaly,
           idempotencyKey: true,
           retry: retryPolicy,
           output: receiptsBoundary,
@@ -264,7 +242,7 @@ export function makeDeliveryFlow(runtime: ManagedRuntime.ManagedRuntime<Delivery
           next: 'react',
         }),
         react: step({
-          run: reactToEscalation,
+          run: respondToAnomaly,
           idempotencyKey: true,
           retry: retryPolicy,
           output: receiptsBoundary,
@@ -328,7 +306,14 @@ export function makeDeliveryFlow(runtime: ManagedRuntime.ManagedRuntime<Delivery
         }),
         done: step({ run: ({ context }) => ({ state: context.procedureState }) }),
       }),
-  ).provide({ runtime })
+  )
+}
+
+/** Static definition for inspection. Each host provides its own Effect runtime. */
+export const deliveryFlow = defineDeliveryFlow()
+
+export function makeDeliveryFlow(runtime: ManagedRuntime.ManagedRuntime<DeliveryEffects, never>) {
+  return deliveryFlow.provide({ runtime })
 }
 
 export type DeliveryFlow = ReturnType<typeof makeDeliveryFlow>

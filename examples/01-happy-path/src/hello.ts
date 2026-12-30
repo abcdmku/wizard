@@ -10,6 +10,9 @@ export const hello = defineWizard(
   ({ step, steps }) =>
     steps({
       // With one sink and no output selector, the wizard returns this step's result.
-      greet: step({ run: ({ context }) => `Hello, ${context.name}!` }),
+      greet: step({
+        description: 'Returns a greeting such as “Hello, Ada!” as the result of the run.',
+        run: ({ context }) => `Hello, ${context.name}!`,
+      }),
     }),
 )

@@ -16,9 +16,11 @@ export const fulfilment = defineWizard(
   },
   ({ step, steps }) => {
     const label = step({
+      description: 'Asks the shipping service to create a label for the order.',
       run: ({ context, deps }) => deps.shipping.createLabel(context.orderId),
     })
     const done = step({
+      description: 'Returns the tracking ID to checkout.',
       needs: { label },
       run: ({ needs }) => ({ trackingId: needs.label.trackingId }),
     })
@@ -36,34 +38,43 @@ export const checkout = defineWizard(
     deps: boundary.trusted<Deps>(),
   },
   ({ step, view, child, steps }) => {
-    const audit = step({ run: async () => ({ audited: true }) })
+    const audit = step({
+      description: 'Records the audit while checkout waits for payment.',
+      run: async () => ({ audited: true }),
+    })
     const awaitPayment = step({
+      description: 'Accepts a capture event for up to 15 minutes.',
       waitFor: { 'payment.captured': ({ payload }) => ({ done: payload }) },
       timeout: { after: '15m', next: 'expired' },
     })
     return steps(
       {
-        shipping: view({ input: z.object({ address: z.string().min(1) }), next: 'reserve' }),
+        shipping: view({
+          description: 'Collects the shipping address before reserving stock.',
+          input: z.object({ address: z.string().min(1) }),
+          next: 'reserve',
+        }),
         reserve: step({
+          description: 'Reserves the cart and starts the payment wait and audit together.',
           run: ({ context, deps }) => deps.inventory.reserve(context.cartId),
           next: ['awaitPayment', 'audit'],
         }),
         audit,
         awaitPayment,
         route: step({
-          // The route waits for both branches. The optional need lets it run after the payment
-          // wait times out, when there is no payment to read.
+          description: 'After the audit, fulfil a paid order or decline it if the wait timed out.',
           needs: { audit, payment: { optional: awaitPayment } },
           targets: ['fulfil', 'declined'],
           next: ({ needs }) => (needs.payment ? 'fulfil' : 'declined'),
         }),
         fulfil: child(fulfilment, {
+          description: 'Uses the cart ID as the order ID for the shipping wizard.',
           context: ({ context }) => ({ orderId: context.cartId }),
           next: 'receipt',
         }),
-        receipt: step({ run: () => undefined }),
-        declined: step({ run: () => undefined }),
-        expired: step({ run: () => undefined }),
+        receipt: step({ description: 'Ends checkout after shipping.', run: () => undefined }),
+        declined: step({ description: 'Ends checkout without shipping.', run: () => undefined }),
+        expired: step({ description: 'Marks the payment wait as expired.', run: () => undefined }),
       },
       { start: 'shipping' },
     )

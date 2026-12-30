@@ -5,6 +5,8 @@ fills a resumable wizard, while a reviewer sees only the projected fields for
 the same tenant. The API owns authentication and authorization; the workflow
 owns transitions, validation, the five-second risk job, and restart recovery.
 
+Review the [generated intake flow](../../docs/flows/intake.md) for the evidence branches and the review loop.
+
 ## Run it
 
 From this directory:

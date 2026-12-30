@@ -66,6 +66,8 @@ export const orderWorkflow = defineWizard(
   },
   ({ step, steps }) => {
     const reserve = step({
+      description:
+        'Reserves each line item and releases the stock if payment or shipment setup fails.',
       run: ({ context, deps, idempotencyKey }) =>
         deps.inventory.reserve(context.orderId, context.lines, { idempotencyKey }),
       idempotencyKey: ({ context }) => `order:${context.orderId}:inventory-reserve`,
@@ -76,6 +78,8 @@ export const orderWorkflow = defineWizard(
       next: 'charge',
     })
     const charge = step({
+      description:
+        'Charges the total, retrying only on timeouts or outages. Refunds the payment if the shipment request fails.',
       run: ({ context, deps, idempotencyKey }) =>
         deps.payments.charge(context.orderId, context.total, { idempotencyKey }),
       mapError: (error, { attempt }): ChargeFailure => ({
@@ -99,19 +103,22 @@ export const orderWorkflow = defineWizard(
       next: 'requestShipment',
     })
     const requestShipment = step({
+      description:
+        'Sends the order ID to fulfilment with a key that stays the same after a restart.',
       run: ({ context, deps, idempotencyKey }) =>
         deps.fulfilment.request(context.orderId, { idempotencyKey }),
       idempotencyKey: ({ context }) => `order:${context.orderId}:fulfilment-request`,
       next: 'awaitShipment',
     })
     const awaitShipment = step({
-      description: 'Waits for the carrier webhook. Its output is the shipment.',
+      description: 'Waits for the carrier to send the shipment ID and tracking URL for this order.',
       waitFor: { 'shipment.ready': ({ payload }) => ({ done: payload }) },
       // A missing webhook leaves a paid order pending instead of refunding it automatically.
       timeout: { after: '24h', next: 'shipmentPending' },
     })
     // A timed-out wait is skipped, and so is this step, which needs the shipment.
     const shipped = step({
+      description: 'Returns a shipping confirmation with the tracking link.',
       needs: { shipment: awaitShipment },
       run: ({ context, needs }) => {
         const { shipmentId, trackingUrl } = needs.shipment
@@ -119,7 +126,8 @@ export const orderWorkflow = defineWizard(
       },
     })
     const shipmentPending = step({
-      description: 'Ends the run when no shipment arrived within 24 hours.',
+      description:
+        'After 24 hours without a webhook, reports the paid order as pending and keeps the charge.',
       run: ({ context }) => `order ${context.orderId} paid; shipment is still pending`,
     })
     return steps(

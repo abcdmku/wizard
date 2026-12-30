@@ -101,11 +101,17 @@ interface ManifestStep {
   readonly completes?: true;
   /** The step declares `compensate` (undone in reverse order when the run compensates). */
   readonly compensable?: true;
+  /** The step can re-run with the same idempotency key after an interruption. */
+  readonly idempotent?: true;
   readonly retry?: GraphRetry;
-  /** Name and version of the child wizard of a `child` step (its nodes carry `path: [...path, id]`). */
+  /** The child wizard's header. Its nodes carry `path: [...path, id]`. */
   readonly child?: {
     readonly name: string;
     readonly version: number;
+    readonly description?: string;
+    readonly schemas?: Manifest['schemas'];
+    readonly policies?: Manifest['policies'];
+    readonly hooks?: readonly string[];
   };
 }
 /**
@@ -133,6 +139,18 @@ interface Manifest {
   readonly version: number;
   readonly description?: string;
   readonly meta?: Readonly<Record<string, JsonValue>>;
+  /** Effective scheduling, failure and event policies. Missing concurrency means unbounded. */
+  readonly policies?: {
+    readonly autoRun: 'ready' | 'manual';
+    readonly onFailure: 'halt' | 'compensate';
+    readonly concurrency?: number;
+    readonly unmatchedEvents: {
+      readonly buffer: boolean;
+      readonly ttlMs: number;
+    };
+  };
+  /** Wizard-level hook names (`output`, `on:event`, `correlate:event`). */
+  readonly hooks?: readonly string[];
   /**
    * A structure and schema drift signal, not a behaviour hash: 16 hex chars over step ids,
    * kinds, edges, waited events, child identities and the JSON Schemas. Declaration order and
@@ -149,6 +167,21 @@ interface Manifest {
   readonly edges: readonly ManifestEdge[];
   readonly warnings: readonly ManifestWarning[];
 }
+//#endregion
+//#region src/inspect/around.d.ts
+/** The steps on either side of one step. A step inside a loop is on both. @public */
+interface StepsAround {
+  /** Steps that can run earlier on a path to this one, and the child steps that own it. */
+  readonly before: ReadonlySet<ManifestStep>;
+  /** Steps that can run later on a path from this one, including the wizard it runs. */
+  readonly after: ReadonlySet<ManifestStep>;
+}
+/**
+ * Find every step that can lead to `step` and every step that can follow it. The answer covers
+ * declared routes, so a hook may still rule some of them out at run time.
+ * @public
+ */
+declare function stepsAround(graph: Manifest, step: ManifestStep): StepsAround;
 //#endregion
 //#region src/inspect/graph.d.ts
 /**
@@ -169,31 +202,114 @@ declare function inspect(wizard: AnyWizardDefinition): Manifest;
  */
 declare function toJSONSchema(schema: Boundary<unknown, unknown>, side: 'input' | 'output'): JSONSchema | undefined;
 //#endregion
-//#region src/inspect/markdown.d.ts
+//#region src/inspect/map.d.ts
+/** Spacing and direction of a flow map. @public */
+interface FlowMapOptions {
+  /** Distance between two stops along the line, in pixels. Defaults to 64. */
+  readonly row?: number;
+  /** Distance between two parallel lines, in pixels. Defaults to 28. */
+  readonly lane?: number;
+  /** `down` leaves room for a label beside every stop. `across` suits a wide, short map. */
+  readonly direction?: 'down' | 'across';
+  /** Run paths of child wizards to draw as a single stop, such as `[['shipping']]`. */
+  readonly collapsed?: readonly (readonly string[])[];
+}
+/** A step and the position of its stop. @public */
+interface FlowMapStop {
+  readonly step: ManifestStep;
+  /** The step's label, or its id written as words. */
+  readonly title: string;
+  /** Short facts such as `Waits for order.paid`, `Retries 3 times` or `May skip`. */
+  readonly notes: readonly string[];
+  /** Steps of the child wizard that `collapsed` leaves out. */
+  readonly hidden?: number;
+  readonly row: number;
+  readonly lane: number;
+  readonly x: number;
+  readonly y: number;
+}
+/** A line between two stops of the same wizard. @public */
+interface FlowMapTrack {
+  readonly path: readonly string[];
+  readonly from: string;
+  readonly to: string;
+  /** Taken only when a hook, a timeout or a failure selects it. */
+  readonly choice?: true;
+  /** Returns to an earlier step. */
+  readonly loop?: true;
+  /** SVG path data. */
+  readonly d: string;
+}
+/** The rows a child wizard takes up, below the step that runs it. @public */
+interface FlowMapChild {
+  readonly path: readonly string[];
+  readonly name: string;
+  readonly firstRow: number;
+  readonly lastRow: number;
+  readonly lane: number;
+}
+/** Stops, lines and child wizards of a flow map, measured from its top left corner. @public */
+interface FlowMap {
+  readonly stops: readonly FlowMapStop[];
+  readonly tracks: readonly FlowMapTrack[];
+  readonly children: readonly FlowMapChild[];
+  /** Number of parallel lines at the widest point. */
+  readonly lanes: number;
+  readonly width: number;
+  readonly height: number;
+}
 /**
- * Render a manifest as a Markdown page for people and coding agents: a title with the version
- * and fingerprint, the `toMermaid` diagram, then per wizard (root first, each child wizard under its
- * step) a table of when every step starts, what it does and where it leads, followed by one
- * section per step with its needs, guard, retry, timeout, undo hook, hooks and JSON Schemas.
- * Ends with the context fields, the declared events with the steps that wait for or handle
- * them, and the warnings. Only manifest facts are printed: a hook is named, never executed or
- * described. Deterministic for a given manifest.
+ * Lay out a manifest as a flow map. Steps read from the first to the last, a branch finishes
+ * before the next one begins, and the main path stays in the first lane. A dependency that a
+ * longer route already implies is not drawn; read it from `step.needs`.
  * @public
  */
-declare function toMarkdown(graph: Manifest): string;
+declare function toFlowMap(graph: Manifest, options?: FlowMapOptions): FlowMap;
+//#endregion
+//#region src/inspect/markdown.d.ts
+/**
+ * Render a manifest as a Markdown page: a picture, how to call the wizard, its forms and events,
+ * its warnings, and a fold with the facts of every step. Rendering is deterministic and never
+ * calls hooks.
+ *
+ * The picture is a Mermaid diagram. Pass `image`, the path of a file written from `toSVG`, to show
+ * that instead.
+ * @public
+ */
+declare function toMarkdown(graph: Manifest, options?: {
+  readonly image?: string;
+}): string;
 //#endregion
 //#region src/inspect/mermaid.d.ts
 /**
- * Render a manifest as Mermaid: one node per step (text = `label` or id, shape by kind: view
- * `[…]`, step `[[…]]`, child `[/…/]`, plus a line of tags: `may skip` for a `when` guard,
- * retries, run timeout, `compensable`), a start circle per wizard, solid `next` edges, dashed
- * `route` edges to declared targets (a dashed edge to `?` when targets are undeclared),
- * named `needs` labels on joins (merged with activation edges),
- * dashed `timeout` and `fallback` edges, event nodes feeding waits, and every child wizard
- * in a `subgraph` titled with its wizard name. Deterministic for a given manifest.
+ * Draw a Mermaid flowchart from `inspect(wizard)`, for a Markdown host that shows no images.
+ * A blue step starts the run and a black one can be its result. Solid arrows show progression and
+ * dependencies, dashed arrows show choices, recovery and child calls. A shared event loop lists its
+ * targets once. `toSVG` draws the same wizard as a map with a label beside every step.
  * @public
  */
 declare function toMermaid(graph: Manifest): string;
+//#endregion
+//#region src/inspect/svg.d.ts
+/** What `toSVG` draws. Every option has a default that suits a pull request. @public */
+interface SVGOptions {
+  /** `auto` follows the reader's system. Defaults to `auto`. */
+  readonly theme?: 'auto' | 'light' | 'dark';
+  /** Width of the picture in pixels, at least 360. The height follows from it. Defaults to 800. */
+  readonly width?: number;
+  /** Show the wizard's name and description above the map. Defaults to `true`. */
+  readonly heading?: boolean;
+  /** Show each step's description. Without them the rows are closer together. Defaults to `true`. */
+  readonly descriptions?: boolean;
+  /** Run paths of child wizards to draw as a single stop, such as `[['shipping']]`. */
+  readonly collapsed?: FlowMapOptions['collapsed'];
+}
+/**
+ * Draw a manifest as a standalone SVG. A solid line always runs. A dashed line runs only when a
+ * hook, a timeout or a failure selects it. A filled stop can be the result of the run.
+ * @public
+ */
+declare function toSVG(graph: Manifest, options?: SVGOptions): string;
 //#endregion
 //#region src/inspect/trace.d.ts
 /**
@@ -229,5 +345,5 @@ declare function formatTrace(events: readonly RunEvent[], options?: {
   readonly all?: boolean;
 }): string;
 //#endregion
-export { type GraphEach, type GraphNeed, type GraphRetry, type JSONSchema, type Manifest, type ManifestEdge, type ManifestStep, type ManifestWarning, type TraceLine, formatTrace, inspect, toJSONSchema, toMarkdown, toMermaid, traceLine };
+export { type FlowMap, type FlowMapChild, type FlowMapOptions, type FlowMapStop, type FlowMapTrack, type GraphEach, type GraphNeed, type GraphRetry, type JSONSchema, type Manifest, type ManifestEdge, type ManifestStep, type ManifestWarning, type SVGOptions, type StepsAround, type TraceLine, formatTrace, inspect, stepsAround, toFlowMap, toJSONSchema, toMarkdown, toMermaid, toSVG, traceLine };
 //# sourceMappingURL=inspect.d.ts.map

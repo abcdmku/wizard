@@ -95,6 +95,5 @@ function formatAt(at: number, origin: number | undefined): string {
   }
   if (at < WALL_CLOCK_MIN) return `${at}ms`
   const d = new Date(at)
-  const pad = (n: number, width = 2): string => String(n).padStart(width, '0')
-  return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}.${pad(d.getMilliseconds(), 3)}`
+  return `${d.toTimeString().slice(0, 8)}.${String(d.getMilliseconds()).padStart(3, '0')}`
 }

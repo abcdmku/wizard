@@ -20,6 +20,12 @@ const result = hello.runSync({ name: 'Ada' }) // { status: 'done', output: 'Hell
 
 Coding agents: read `AGENTS.md` in this package before you write or change a wizard.
 
+## Review a change
+
+`@openwizard/core/inspect` describes a wizard without running it. `toSVG(inspect(hello))` draws it as a map in one SVG file. `toMarkdown(inspect(hello))` writes a page to commit beside the code. `toMermaid(inspect(hello))` returns a diagram for hosts that show no images.
+
+The [Vitest example](./AGENTS.md#keep-a-review-page-beside-the-code) shows how to generate a page next to a wizard and check it in CI.
+
 Read the [core reference](../docs/pages/packages/core.mdx).
 
 ## Exports
@@ -175,19 +181,29 @@ Read the [core reference](../docs/pages/packages/core.mdx).
 
 | Export | Kind | Summary | Source |
 |---|---|---|---|
+| `FlowMap` | interface | Stops, lines and child wizards of a flow map, measured from its top left corner. | [src](../../packages/core/src/inspect/map.ts#L66) |
+| `FlowMapChild` | interface | The rows a child wizard takes up, below the step that runs it. | [src](../../packages/core/src/inspect/map.ts#L57) |
+| `FlowMapOptions` | interface | Spacing and direction of a flow map. | [src](../../packages/core/src/inspect/map.ts#L17) |
+| `FlowMapStop` | interface | A step and the position of its stop. | [src](../../packages/core/src/inspect/map.ts#L29) |
+| `FlowMapTrack` | interface | A line between two stops of the same wizard. | [src](../../packages/core/src/inspect/map.ts#L44) |
 | `formatTrace` | function | A readable trace, one line per event: time relative to the first event, `[child/path]` for | [src](../../packages/core/src/inspect/trace.ts#L54) |
 | `GraphEach` | interface | Map execution facts. Item selectors and key functions remain hooks. | [src](../../packages/core/src/inspect/types.ts#L41) |
 | `GraphNeed` | interface | A named pull dependency. Optional needs activate a consumer without propagating skips. | [src](../../packages/core/src/inspect/types.ts#L35) |
 | `GraphRetry` | interface | Retry facts of a runnable step (the step's own policy, else the wizard's default). | [src](../../packages/core/src/inspect/types.ts#L24) |
 | `inspect` | function | Describe a wizard (compiles it if needed; throws `DEFINITION_INVALID` for a broken wizard). | [src](../../packages/core/src/inspect/graph.ts#L25) |
 | `JSONSchema` | type | A JSON Schema document (draft 2020-12), as produced by a Standard JSON Schema vendor. | [src](../../packages/core/src/inspect/types.ts#L17) |
-| `Manifest` | interface | The wizard manifest: identity, prose, JSON Schemas, nodes and edges (recursively for child | [src](../../packages/core/src/inspect/types.ts#L121) |
-| `ManifestEdge` | interface | A static edge between two steps of the same wizard (`path`). `start` edges have no `from`; | [src](../../packages/core/src/inspect/types.ts#L105) |
+| `Manifest` | interface | The wizard manifest: identity, prose, JSON Schemas, nodes and edges (recursively for child | [src](../../packages/core/src/inspect/types.ts#L130) |
+| `ManifestEdge` | interface | A static edge between two steps of the same wizard (`path`). `start` edges have no `from`; | [src](../../packages/core/src/inspect/types.ts#L114) |
 | `ManifestStep` | interface | One step of the graph. `path` is the run path of the wizard the step belongs to | [src](../../packages/core/src/inspect/types.ts#L53) |
 | `ManifestWarning` | interface | A static-analysis warning about a wizard (advisory; never thrown). | [src](../../packages/core/src/authoring/compile/index.ts#L42) |
-| `toJSONSchema` | function | JSON Schema (draft 2020-12) of one side of a boundary: `'input'` is what callers send (a | [src](../../packages/core/src/inspect/json-schema.ts#L19) |
-| `toMarkdown` | function | Render a manifest as a Markdown page for people and coding agents: a title with the version | [src](../../packages/core/src/inspect/markdown.ts#L25) |
-| `toMermaid` | function | Render a manifest as Mermaid: one node per step (text = `label` or id, shape by kind: view | [src](../../packages/core/src/inspect/mermaid.ts#L21) |
+| `stepsAround` | function | Find every step that can lead to `step` and every step that can follow it. The answer covers | [src](../../packages/core/src/inspect/around.ts#L48) |
+| `StepsAround` | interface | The steps on either side of one step. A step inside a loop is on both. | [src](../../packages/core/src/inspect/around.ts#L12) |
+| `SVGOptions` | interface | What `toSVG` draws. Every option has a default that suits a pull request. | [src](../../packages/core/src/inspect/svg.ts#L16) |
+| `toFlowMap` | function | Lay out a manifest as a flow map. Steps read from the first to the last, a branch finishes | [src](../../packages/core/src/inspect/map.ts#L90) |
+| `toJSONSchema` | function | JSON Schema (draft 2020-12) of one side of a boundary: `'input'` is what callers send (a | [src](../../packages/core/src/inspect/json-schema.ts#L20) |
+| `toMarkdown` | function | Render a manifest as a Markdown page: a picture, how to call the wizard, its forms and events, | [src](../../packages/core/src/inspect/markdown.ts#L34) |
+| `toMermaid` | function | Draw a Mermaid flowchart from `inspect(wizard)`, for a Markdown host that shows no images. | [src](../../packages/core/src/inspect/mermaid.ts#L20) |
+| `toSVG` | function | Draw a manifest as a standalone SVG. A solid line always runs. A dashed line runs only when a | [src](../../packages/core/src/inspect/svg.ts#L49) |
 | `traceLine` | function | Describe one event. `at` is `+250ms` / `+1.250s` relative to `origin` when given, else | [src](../../packages/core/src/inspect/trace.ts#L33) |
 | `TraceLine` | interface | One event of a trace, ready to print: `at` is formatted (see `traceLine`), `step` / `event` | [src](../../packages/core/src/inspect/trace.ts#L17) |
 

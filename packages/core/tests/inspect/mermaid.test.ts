@@ -1,10 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { z } from 'zod'
 import { boundary } from '../../src/authoring/boundary'
-import { inspect, toMermaid } from '../../src/inspect'
+import { inspect, type Manifest, toMarkdown, toMermaid } from '../../src/inspect'
 import { defineWizard } from '../../src/wizard/define-wizard'
 
-// Every expected text below parses with the real Mermaid parser (`mermaid.parse`, flowchart-v2).
 describe('toMermaid', () => {
   const fulfilment = defineWizard(
     { name: 'fulfilment', context: z.object({ orderId: z.string() }) },
@@ -62,48 +61,77 @@ describe('toMermaid', () => {
     },
   )
 
-  it('draws a titled flowchart with join labels, timeouts, events, declared route targets and a child flow', () => {
-    expect(toMermaid(inspect(checkout))).toBe(
-      [
-        '---',
-        'title: "checkout"',
-        '---',
-        'flowchart TD',
-        '  shipping["Shipping address"]',
-        '  reserve[["reserve<br/>3 retries · compensable"]]',
-        '  audit[["audit<br/>may skip · timeout 30s"]]',
-        '  awaitPayment[["awaitPayment"]]',
-        '  route[["route"]]',
-        '  fulfil[/"fulfil"/]',
-        '  receipt[["receipt"]]',
-        '  declined[["declined"]]',
-        '  expired[["expired"]]',
-        '  _start((" "))',
-        '  _start --> shipping',
-        '  shipping --> reserve',
-        '  reserve --> awaitPayment',
-        '  reserve --> audit',
-        '  audit -->|"needs: audit (optional)"| route',
-        '  awaitPayment --> route',
-        '  route -.->|"route"| fulfil',
-        '  route -.->|"route"| declined',
-        '  reserve -->|"needs: reserve"| route',
-        '  fulfil --> receipt',
-        '  awaitPayment -.->|"timeout 15m"| expired',
-        '  _event__payment_captured>"payment.captured"] -.-> awaitPayment',
-        '  subgraph fulfil___child ["fulfilment"]',
-        '    fulfil__label[["label"]]',
-        '    fulfil__done[["done"]]',
-        '    fulfil___start((" "))',
-        '    fulfil___start --> fulfil__label',
-        '    fulfil__label --> fulfil__done',
-        '  end',
-        '  fulfil -.->|"child"| fulfil___child',
-      ].join('\n'),
+  it('uses a single rounded step shape, quiet connectors and no synthetic start', () => {
+    const diagram = toMermaid(inspect(checkout))
+    expect(diagram).toContain('accTitle: checkout')
+    expect(diagram).toContain('flowchart TD')
+    expect(diagram).toContain('linkStyle default stroke:#')
+    expect(diagram).toContain('style n_fulfil___child fill:#')
+    expect(diagram).toContain('classDef entry fill:#fff,stroke:#18181b')
+    expect(diagram).toMatch(/classDef default .*color:#18181b/)
+    expect(diagram).not.toContain('n__start')
+    expect(diagram).toContain('n_shipping("Shipping address"):::entry')
+    expect(diagram).toContain('n_reserve("Reserve")')
+    expect(diagram).toContain('n_audit("Audit")')
+    expect(diagram).toContain('n_awaitPayment("Await payment")')
+    expect(diagram).toContain('n_route("Route")')
+    expect(diagram).toContain('n_fulfil("Fulfil")')
+    expect(diagram).toContain('n_receipt("Receipt"):::finish')
+    expect(diagram).not.toContain('<br/>')
+    expect(diagram.match(/^ +n_\w+\("/gm)).toHaveLength(inspect(checkout).nodes.length)
+    expect(diagram).toContain('n_audit --> n_route')
+    expect(diagram).toContain('n_reserve --> n_route')
+    expect(diagram).toContain('n_route -.-> n_fulfil')
+    expect(diagram).toContain('n_route -.-> n_declined')
+    expect(diagram).toContain('n_awaitPayment -.->|"timeout 15m"| n_expired')
+    expect(diagram).toContain('subgraph n_fulfil___child ["fulfilment"]')
+    expect(diagram).toContain('n_fulfil__label --> n_fulfil__done')
+    expect(diagram).toContain('n_fulfil -.->|"child"| n_fulfil___child')
+  })
+
+  it('draws identical all-to-all waits as one loop with every event and possible next step', () => {
+    const states = ['lobby', 'waitingRoom', 'playing', 'gameOver']
+    const graph: Manifest = {
+      name: 'game',
+      version: 1,
+      fingerprint: '',
+      warnings: [],
+      schemas: { events: {} },
+      nodes: states.map((id) => ({
+        id,
+        path: [],
+        kind: 'step',
+        hooks: ['next'],
+        waitsFor: ['tick', 'chat & play'],
+        targets: states,
+        dynamicNext: true,
+      })),
+      edges: [
+        { kind: 'start', from: null, to: 'lobby', path: [] },
+        ...states.flatMap((from) =>
+          states.map((to) => ({ kind: 'route' as const, from, to, path: [] })),
+        ),
+      ],
+    }
+    const loop = toMermaid(graph)
+    expect(loop).toContain('Start at Lobby')
+    expect(loop).toContain('Any step, including the current one')
+    for (const state of ['Lobby', 'Waiting room', 'Playing', 'Game over'])
+      expect(loop).toContain(state)
+    expect(loop.match(/tick<br\/>chat #38; play/g)).toHaveLength(1)
+    expect(loop.match(/-+\.?-*>/g)).toHaveLength(3)
+    // Never hide distinct event handlers or a missing transition behind this summary.
+    const [first, ...rest] = graph.nodes
+    if (!first) throw new Error('Missing start')
+    expect(toMermaid({ ...graph, nodes: [{ ...first, waitsFor: ['other'] }, ...rest] })).toContain(
+      'n_lobby -.-> n_playing',
+    )
+    expect(toMermaid({ ...graph, edges: graph.edges.slice(0, -1) })).toContain(
+      'n_lobby -.-> n_playing',
     )
   })
 
-  it('quotes the `needs: first (any)` label (unquoted parentheses break the Mermaid parser) and keeps sanitised ids unique', () => {
+  it('keeps data aliases in the step table and makes sanitised ids unique', () => {
     const weird = defineWizard(
       { name: 'weird', context: boundary.trusted<{}>() },
       ({ step, view, steps }) => {
@@ -125,28 +153,41 @@ describe('toMermaid', () => {
         )
       },
     )
-    expect(toMermaid(inspect(weird))).toBe(
-      [
-        '---',
-        'title: "weird"',
-        '---',
-        'flowchart TD',
-        '  a_b[["a-b"]]',
-        '  a_b_2[["a_b<br/>timeout 2500ms"]]',
-        '  n_1st[["1st"]]',
-        '  say__hi_["say #quot;hi#quot;"]',
-        '  end_[["end"]]',
-        '  _start((" "))',
-        '  _start --> a_b',
-        '  a_b --> end_',
-        '  a_b --> a_b_2',
-        '  a_b_2 --> end_',
-        '  n_1st --> say__hi_',
-        '  a_b -->|"needs: first (any)"| n_1st',
-        '  a_b_2 -->|"needs: first (any)"| n_1st',
-        '  say__hi_ --> end_',
-      ].join('\n'),
-    )
+    const diagram = toMermaid(inspect(weird))
+    expect(diagram).toContain('a_b("A-b")')
+    expect(diagram).toContain('a_b_2("A_b")')
+    expect(diagram).toContain('n_1st("1st")')
+    expect(diagram).toContain('say__hi_("Say #34;hi#34;")')
+    expect(diagram).toContain('n_end("End")')
+    expect(diagram).toContain('a_b --> n_1st')
+    expect(diagram).toContain('a_b_2 --> n_1st')
+    expect(diagram).toContain('n_say__hi_ --> n_end')
+    expect(diagram).not.toContain('first (any)')
+    expect(toMarkdown(inspect(weird))).toContain('`needs.first` is the first of `a-b`, `a_b`')
+  })
+
+  it('avoids Mermaid click syntax and inherited keys in its layout tables', () => {
+    const ids = [
+      'call',
+      'href',
+      'interpolate',
+      '_parent',
+      '_self',
+      '_top',
+      '_blank',
+      'constructor',
+      'toString',
+      '__proto__',
+    ]
+    const graph = inspect(checkout)
+    const diagram = toMermaid({
+      ...graph,
+      nodes: ids.map((id) => ({ id, path: [], kind: 'step', hooks: [] })),
+      edges: ids.map((to) => ({ from: null, kind: 'start', to, path: [] })),
+    })
+    const targets = Array.from(diagram.matchAll(/^ +(\w+)\("/gm), (match) => match[1])
+    expect(new Set(targets).size).toBe(ids.length)
+    for (const id of ids) expect(targets).not.toContain(id)
   })
 
   it('entity-escapes labels and subgraph titles: line breaks become spaces, & < > # ; [ ] become entities', () => {
@@ -166,26 +207,12 @@ describe('toMermaid', () => {
           { start: 'line\r\nbreak\n<b>' },
         ),
     )
-    expect(toMermaid(inspect(hostile))).toBe(
-      [
-        '---',
-        'title: "ho\\"stile"',
-        '---',
-        'flowchart TD',
-        '  line__break__b_["line break #lt;b#gt;"]',
-        '  sub_0____1[/"sub#91;0#93;#59; #35;1"/]',
-        '  end_[["end"]]',
-        '  _start((" "))',
-        '  _start --> line__break__b_',
-        '  line__break__b_ --> sub_0____1',
-        '  sub_0____1 --> end_',
-        '  subgraph sub_0____1___child ["inner"]',
-        '    sub_0____1__a___b[["a #amp; b"]]',
-        '    sub_0____1___start((" "))',
-        '    sub_0____1___start --> sub_0____1__a___b',
-        '  end',
-        '  sub_0____1 -.->|"child"| sub_0____1___child',
-      ].join('\n'),
-    )
+    const diagram = toMermaid(inspect(hostile))
+    expect(diagram).toContain('accTitle: ho"stile')
+    expect(diagram).toContain('line__break__b_("Line break #60;b#62;")')
+    expect(diagram).toContain('sub_0____1("Sub#91;0#93;#59; #35;1")')
+    expect(diagram).toContain('subgraph n_sub_0____1___child ["inner"]')
+    expect(diagram).toContain('sub_0____1__a___b("A #38; b")')
+    expect(diagram).toContain('sub_0____1 -.->|"child"| n_sub_0____1___child')
   })
 })

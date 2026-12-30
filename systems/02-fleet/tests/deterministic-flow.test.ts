@@ -1,9 +1,10 @@
+import { inspect } from '@openwizard/core/inspect'
 import { createTestScheduler } from '@openwizard/core/testing'
 import { Effect, ManagedRuntime } from 'effect'
 import { TestClock } from 'effect/testing'
 import { describe, expect, it } from 'vitest'
 import { makeDeliveryEffectsLayer } from '../apps/fleet-api/src/delivery-effects'
-import { makeDeliveryFlow } from '../apps/fleet-api/src/delivery-flow'
+import { deliveryFlow, makeDeliveryFlow } from '../apps/fleet-api/src/delivery-flow'
 import type {
   ActionCommand,
   ActionReceipt,
@@ -32,6 +33,17 @@ const context: DeliveryContext = {
 }
 
 describe('cold-chain delivery flow determinism', () => {
+  it('documents the deployed graph without constructing services or running actions', async () => {
+    const calls: ActionCommand[] = []
+    const runtime = testRuntime(calls)
+    try {
+      expect(inspect(deliveryFlow)).toEqual(inspect(makeDeliveryFlow(runtime)))
+      expect(calls).toEqual([])
+    } finally {
+      await runtime.dispose()
+    }
+  })
+
   it('runs the real delivery flow with the Wizard virtual scheduler', async () => {
     const calls: ActionCommand[] = []
     const runtime = testRuntime(calls)

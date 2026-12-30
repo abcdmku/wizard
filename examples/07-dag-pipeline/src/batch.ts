@@ -14,6 +14,7 @@ export const batch = defineWizard(
   },
   ({ step, steps }) => {
     const converted = step({
+      description: 'Calls the converter once per item and keeps the results in input order.',
       // Items are snapshotted at activation, with stable keys used by retries and snapshots.
       each: ({ context }) => context.items,
       key: (item) => item.id,
@@ -23,6 +24,7 @@ export const batch = defineWizard(
     return steps({
       converted,
       total: step({
+        description: 'Adds the converted values. An empty batch returns zero.',
         needs: { converted },
         run: ({ needs }) => needs.converted.reduce((sum, value) => sum + value, 0),
       }),

@@ -174,7 +174,7 @@ describe('inspect manifest', () => {
       {
         code: 'EXCLUSIVE_JOIN',
         message:
-          "step 'join' needs all of 'paid', 'expired', which are alternative branches of 'wait' (only one runs); use needs: { result: { any: [...] } } or join after the branches merge",
+          "'join' requires 'paid', 'expired', but 'wait' selects only one. Use needs: { result: { any: [...] } }.",
         step: 'join',
         path: [],
       },

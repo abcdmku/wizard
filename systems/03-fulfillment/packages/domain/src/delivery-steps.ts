@@ -69,6 +69,7 @@ export function createDeliverySteps(step: FulfillmentStep) {
       next: 'paymentCaptureGate',
     }),
     paymentCaptureGate: step({
+      description: 'Request shipment only after payment capture succeeds.',
       targets: ['requestShipment', 'failPaymentCapture'],
       next: ({ context }) =>
         context.paymentCapture.state === 'captured' ? 'requestShipment' : 'failPaymentCapture',
@@ -148,6 +149,7 @@ export function createDeliverySteps(step: FulfillmentStep) {
       next: 'shipmentGate',
     }),
     shipmentGate: step({
+      description: 'Complete the order only after the carrier confirms shipment.',
       targets: ['complete', 'failShipment'],
       next: ({ context }) => (context.shipment.state === 'shipped' ? 'complete' : 'failShipment'),
     }),

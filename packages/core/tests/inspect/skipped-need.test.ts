@@ -55,7 +55,7 @@ describe('SKIPPED_NEED', () => {
       {
         code: 'SKIPPED_NEED',
         message:
-          "step 'giveUp' is the timeout target of 'reply' and needs its output, but 'reply' is skipped when it times out, so 'giveUp' is skipped too; declare the need as { optional: reply } and handle undefined, or remove it",
+          "When 'reply' times out, 'giveUp' skips because it needs the missing output. Use { optional: reply } and handle undefined, or remove the need.",
         step: 'giveUp',
         path: [],
       },
@@ -103,7 +103,7 @@ describe('SKIPPED_NEED', () => {
       {
         code: 'SKIPPED_NEED',
         message:
-          "step 'recover' is the fallback of 'charge' and needs its output, but 'charge' is skipped when it falls back, so 'recover' is skipped too; declare the need as { optional: charge } and handle undefined, or remove it",
+          "When 'charge' falls back, 'recover' skips because it needs the missing output. Use { optional: charge } and handle undefined, or remove the need.",
         step: 'recover',
         path: [],
       },
@@ -131,8 +131,8 @@ describe('SKIPPED_NEED', () => {
     expect(
       inspect(wizard).warnings.flatMap((w) => (w.code === 'SKIPPED_NEED' ? [w.message] : [])),
     ).toEqual([
-      "step 'giveUp' is the timeout target of 'reply' and needs its output, but 'reply' is skipped when it times out, so 'giveUp' is skipped too; declare the need as { optional: reply } and handle undefined, or remove it",
-      "step 'recover' is the fallback of 'charge' and needs its output, but 'charge' is skipped when it falls back, so 'recover' is skipped too; declare the need as { optional: charge } and handle undefined, or remove it",
+      "When 'reply' times out, 'giveUp' skips because it needs the missing output. Use { optional: reply } and handle undefined, or remove the need.",
+      "When 'charge' falls back, 'recover' skips because it needs the missing output. Use { optional: charge } and handle undefined, or remove the need.",
     ])
   })
 

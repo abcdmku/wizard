@@ -6,6 +6,8 @@ LocalStack. Payment authorization and inventory reservation fan out together;
 fraud review is a human checkpoint before capture; shipping ends in a signed
 callback wait.
 
+Review the [generated order flow](../../docs/flows/fulfillment.md) for the parallel branches, retries and callback waits.
+
 ## Architecture
 
 ```text

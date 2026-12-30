@@ -36,6 +36,8 @@ export type FulfillmentStep = StepApi<
 
 export const fulfillmentOptions = {
   name: 'durable-order-fulfillment',
+  description:
+    'Authorizes payment and reserves inventory in parallel, then checks fraud risk, captures payment and ships the order.',
   version: 1,
   context: FulfillmentContextSchema,
   deps: boundary.trusted<FulfillmentDependencies>(),

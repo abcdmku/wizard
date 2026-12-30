@@ -1,168 +1,134 @@
 /**
  * `toMermaid(graph)` — render a manifest (from `inspect(wizard)`) as a Mermaid `flowchart TD`
- * titled with the wizard name. Pure text; paste it into any Mermaid renderer.
+ * with the wizard name as its accessible title. Paste it into any Mermaid renderer.
  *
  * @packageDocumentation
  */
 
-import { duration, Ids, quote, shape } from './mermaid-syntax'
-import type { Manifest, ManifestEdge, ManifestStep } from './types'
+import { type Group, groupByPath } from './groups'
+import { stepNotes } from './map-notes'
+import { duration, identifiers, quote } from './mermaid-syntax'
+import type { Manifest, ManifestStep } from './types'
 
 /**
- * Render a manifest as Mermaid: one node per step (text = `label` or id, shape by kind: view
- * `[…]`, step `[[…]]`, child `[/…/]`, plus a line of tags: `may skip` for a `when` guard,
- * retries, run timeout, `compensable`), a start circle per wizard, solid `next` edges, dashed
- * `route` edges to declared targets (a dashed edge to `?` when targets are undeclared),
- * named `needs` labels on joins (merged with activation edges),
- * dashed `timeout` and `fallback` edges, event nodes feeding waits, and every child wizard
- * in a `subgraph` titled with its wizard name. Deterministic for a given manifest.
+ * Draw a Mermaid flowchart from `inspect(wizard)`, for a Markdown host that shows no images.
+ * A blue step starts the run and a black one can be its result. Solid arrows show progression and
+ * dependencies, dashed arrows show choices, recovery and child calls. A shared event loop lists its
+ * targets once. `toSVG` draws the same wizard as a map with a label beside every step.
  * @public
  */
 export function toMermaid(graph: Manifest): string {
-  const ids = new Ids()
-  const groups = groupByPath(graph)
-  const lines: string[] = ['---', `title: ${JSON.stringify(graph.name)}`, '---', 'flowchart TD']
-  // Nodes and edges of a wizard are declared inside its subgraph (root wizard: top level).
+  return renderMermaid(graph.name, groupByPath(graph))
+}
+
+// GitHub shows the same diagram on white and on near-black, so lines use a grey that reads on both.
+const LINE = '#a1a1aa'
+const styles = `  classDef default fill:#fff,stroke:${LINE},color:#18181b,rx:8px,ry:8px,font-weight:500
+  classDef entry fill:#fff,stroke:#18181b,color:#18181b
+  classDef finish fill:#27272a,stroke:#27272a,color:#fff
+  linkStyle default stroke:${LINE},stroke-width:1.5px`
+
+export function renderMermaid(name: string, groups: ReadonlyMap<string, Group>): string {
+  const id = identifiers()
+  const lines = [
+    '---',
+    'config:',
+    '  theme: base',
+    `  themeVariables: {fontFamily: "Geist, system-ui, sans-serif", fontSize: 14px, lineColor: "${LINE}", edgeLabelBackground: "#ffffff"}`,
+    '  flowchart: {curve: monotoneY, nodeSpacing: 32, rankSpacing: 44, padding: 16}',
+    '---',
+    'flowchart TD',
+    '  accTitle: ' + name.replace(/[\r\n]/g, ' '),
+  ]
   const render = (path: readonly string[], indent: string): void => {
-    const group = groups.get(key(path))
-    if (group === undefined) return
-    const nodeId = (id: string): string => ids.of([...path, id])
-    const waitTimeouts = new Set(group.edges.flatMap((e) => (e.kind === 'timeout' ? [e.from] : [])))
-    for (const node of group.nodes) {
-      const text = quote(node.label ?? node.id, ...tagLine(node, waitTimeouts.has(node.id)))
-      lines.push(`${indent}${nodeId(node.id)}${shape(node.kind, text)}`)
+    const group = groups.get(JSON.stringify(path))
+    if (!group) return
+    const add = (line: string) => lines.push(indent + line)
+    const nodes = Array.from(group.nodes.values())
+    const starts = new Set(
+      group.edges.filter((edge) => edge.kind === 'start').map((edge) => edge.to),
+    )
+    const links = connections(group)
+    // Reserve authored ids first. A real step can be called "$start".
+    const names = new Map(nodes.map((node) => [node.id, id([...path, node.id])]))
+
+    // A complete routing matrix between identical waits is a single event loop.
+    // Count unique pairs so duplicate edges cannot disguise a missing route.
+    const entry = nodes.find((node) => starts.has(node.id))
+    if (
+      entry?.waitsFor &&
+      starts.size === 1 &&
+      nodes.length >= 4 &&
+      links.size === nodes.length ** 2 &&
+      group.edges.every((edge) => edge.kind === 'start' || edge.kind === 'route') &&
+      nodes.every(
+        (node) =>
+          stepNotes(node).length === 1 &&
+          JSON.stringify(node.waitsFor) === JSON.stringify(entry.waitsFor),
+      )
+    ) {
+      const start = names.get(entry.id)
+      const wait = id([...path, '$wait'])
+      const next = id([...path, '$next'])
+      add(`${start}(${quote('Start at ' + title(entry))}):::entry`)
+      add(`${wait}(${quote('Wait for an event', ...entry.waitsFor)})`)
+      add(`${next}(${quote('Any step, including the current one', ...nodes.map(title))})`)
+      add(`${start} --> ${wait}`)
+      add(`${wait} -.-> ${next}`)
+      add(`${next} --> ${wait}`)
+      return
     }
-    const start = ids.of([...path, '$start'])
-    if (group.edges.some((e) => e.kind === 'start')) lines.push(`${indent}${start}((" "))`)
-    for (const edge of group.edges) {
-      if (edge.kind === 'start') lines.push(`${indent}${start} --> ${nodeId(edge.to)}`)
+    for (const node of nodes) {
+      const role = starts.has(node.id) ? ':::entry' : node.completes ? ':::finish' : ''
+      add(`${names.get(node.id)}(${quote(title(node))})${role}`)
     }
-    for (const link of links(group)) {
-      lines.push(`${indent}${nodeId(link.from)} ${link.arrow}${link.label} ${nodeId(link.to)}`)
+    for (const { from, to, arrow } of links.values()) {
+      add(`${names.get(from)} ${arrow} ${names.get(to)}`)
     }
-    for (const node of group.nodes) {
-      for (const event of node.waitsFor ?? []) {
-        const ev = ids.of([...path, '$event', event])
-        lines.push(`${indent}${ev}>${quote(event)}] -.-> ${nodeId(node.id)}`)
-      }
-      if (node.dynamicNext === true && node.targets === undefined) {
-        const q = ids.of([...path, node.id, '$next'])
-        lines.push(`${indent}${nodeId(node.id)} -.-> ${q}{"?"}`)
-      }
-    }
-    // Child wizards: a subgraph per child step that has one, linked from its step.
-    for (const node of group.nodes) {
+    for (const node of nodes) {
       const childPath = [...path, node.id]
-      if (node.kind !== 'child' || !groups.has(key(childPath))) continue
-      const sg = ids.of([...childPath, '$child'])
-      lines.push(`${indent}subgraph ${sg} [${quote(node.child?.name ?? node.id)}]`)
+      if (node.dynamicNext && !node.targets) {
+        const q = id([...childPath, '$next'])
+        add(`${names.get(node.id)} -.-> ${q}("Runtime choice")`)
+      }
+      if (node.kind !== 'child' || !groups.get(JSON.stringify(childPath))?.nodes.size) continue
+      const sg = id([...childPath, '$child'])
+      add(`subgraph ${sg} [${quote(node.child?.name ?? node.id)}]`)
       render(childPath, `${indent}  `)
-      lines.push(`${indent}end`)
-      lines.push(`${indent}${nodeId(node.id)} -.->|"child"| ${sg}`)
+      add('end')
+      add(`style ${sg} fill:#f4f4f5,stroke:#e4e4e7,color:#18181b,rx:10px,ry:10px`)
+      add(`${names.get(node.id)} -.->|"child"| ${sg}`)
     }
   }
   render([], '  ')
+  lines.push(styles)
   return lines.join('\n')
 }
 
-/** The second text line of a node: `may skip`, retries, run timeout, `compensable`. */
-function tagLine(node: ManifestStep, waitTimeout: boolean): string[] {
-  const tags: string[] = []
-  if (node.hooks.includes('when')) tags.push('may skip')
-  if (node.retry !== undefined)
-    tags.push(`${node.retry.retries} ${node.retry.retries === 1 ? 'retry' : 'retries'}`)
-  if (node.timeout !== undefined && !waitTimeout) tags.push(`timeout ${duration(node.timeout)}`)
-  if (node.compensable === true) tags.push('compensable')
-  if (node.sleep !== undefined)
-    tags.push(node.sleep === 'dynamic' ? 'sleep (dynamic)' : `sleep ${duration(node.sleep)}`)
-  if (node.each !== undefined)
-    tags.push(
-      node.each.concurrency === undefined ? 'each' : `each · concurrency ${node.each.concurrency}`,
-    )
-  return tags.length > 0 ? [tags.join(' · ')] : []
+export function title(node: ManifestStep): string {
+  return (
+    node.label ??
+    node.id
+      .replace(/([a-z0-9])([A-Z])(?=[a-z])/g, (_, a, b) => a + ' ' + b.toLowerCase())
+      .replace(/^[a-z]/, (c) => c.toUpperCase())
+  )
 }
 
-interface Link {
-  readonly from: string
-  readonly to: string
-  readonly arrow: '-->' | '-.->'
-  /** `|"…"|` or `''`. */
-  readonly label: string
-}
-
-interface Pair {
-  readonly from: string
-  readonly to: string
-  readonly kinds: Set<ManifestEdge['kind']>
-}
-
-/**
- * One link per step pair for normal and pull edges, then separate dashed alternate edges.
- */
-function links(group: Group): Link[] {
-  const pairs = new Map<string, Pair>()
-  const alternates: Link[] = []
-  for (const edge of group.edges) {
-    if (edge.from === null || edge.kind === 'start') continue
-    if (edge.kind === 'timeout' || edge.kind === 'fallback') {
-      const ms = group.nodes.find((n) => n.id === edge.from)?.timeout
-      const label =
-        edge.kind === 'fallback'
-          ? 'fallback'
-          : ms === undefined
-            ? 'timeout'
-            : `timeout ${duration(ms)}`
-      alternates.push({ from: edge.from, to: edge.to, arrow: '-.->', label: `|${quote(label)}|` })
-      continue
+/** Label exceptional paths only. The step table of `toMarkdown` records the full contract. */
+function connections(group: Group) {
+  const pairs = new Map<string, { from: string; to: string; arrow: string }>()
+  for (const { from, to, kind } of group.edges) {
+    if (from === null) continue
+    const recovery = kind === 'timeout' || kind === 'fallback'
+    const key = JSON.stringify([from, to, recovery && kind])
+    if (!recovery && kind !== 'route' && pairs.has(key)) continue
+    let arrow = kind === 'route' ? '-.->' : '-->'
+    if (recovery) {
+      const ms = group.nodes.get(from)?.timeout
+      const label = kind === 'timeout' && ms !== undefined ? `timeout ${duration(ms)}` : kind
+      arrow = `-.->|${quote(label)}|`
     }
-    const pair = JSON.stringify([edge.from, edge.to])
-    const kinds = pairs.get(pair)?.kinds ?? new Set()
-    kinds.add(edge.kind)
-    if (!pairs.has(pair)) pairs.set(pair, { from: edge.from, to: edge.to, kinds })
+    pairs.set(key, { from, to, arrow })
   }
-  return [...[...pairs.values()].map((pair) => pairLink(group, pair)), ...alternates]
-}
-
-function pairLink(group: Group, { from, to, kinds }: Pair): Link {
-  const route = kinds.has('route') && !kinds.has('next')
-  const parts: string[] = []
-  if (route) parts.push('route')
-  if (kinds.has('needs')) {
-    const needs = group.nodes.find((node) => node.id === to)?.needs ?? {}
-    for (const [alias, need] of Object.entries(needs)) {
-      if (need.steps.includes(from))
-        parts.push(`needs: ${alias}${need.kind === 'all' ? '' : ` (${need.kind})`}`)
-    }
-  }
-  return {
-    from,
-    to,
-    arrow: route ? '-.->' : '-->',
-    label: parts.length > 0 ? `|${quote(parts.join(' · '))}|` : '',
-  }
-}
-
-interface Group {
-  readonly nodes: ManifestStep[]
-  readonly edges: ManifestEdge[]
-}
-
-function groupByPath(graph: Manifest): Map<string, Group> {
-  const groups = new Map<string, Group>()
-  const groupOf = (path: readonly string[]): Group => {
-    const k = key(path)
-    let g = groups.get(k)
-    if (g === undefined) {
-      g = { nodes: [], edges: [] }
-      groups.set(k, g)
-    }
-    return g
-  }
-  for (const node of graph.nodes) groupOf(node.path).nodes.push(node)
-  for (const edge of graph.edges) groupOf(edge.path).edges.push(edge)
-  return groups
-}
-
-function key(path: readonly string[]): string {
-  return JSON.stringify(path)
+  return pairs
 }

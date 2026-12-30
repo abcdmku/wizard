@@ -1,6 +1,6 @@
 # Example 09: Mermaid diagram
 
-Inspect a wizard and print a Mermaid flowchart.
+Open the [generated checkout page](../../docs/flows/09-checkout.md) to review the branches, timeout and child wizard. Run `pnpm flows:gen` from the repository root to refresh it.
 
 ```sh
 pnpm --filter example-09-mermaid start

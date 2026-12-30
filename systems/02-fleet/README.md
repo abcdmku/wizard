@@ -4,6 +4,8 @@ This system is a small, tenant-safe dispatch console for a cold-chain drill. The
 dispatch projection and intervention command; the browser consumes that projection and its SSE
 stream. The bearer token selects the account. Requests do not carry a tenant or scope field.
 
+Review the [generated delivery flow](../../docs/flows/fleet.md) for escalation routes, deadlines and cancellation handlers.
+
 ## Run the stack
 
 ```sh

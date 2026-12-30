@@ -36,6 +36,7 @@ export const checkoutWizard = defineWizard(
   ({ step, view, steps }) => {
     const shipping = view({
       label: 'Shipping',
+      description: 'Collects the name and address and saves the express delivery choice.',
       input: z.object({
         name: z.string().min(2, 'Name needs at least 2 characters'),
         address: z.string().min(5, 'Address needs at least 5 characters'),
@@ -47,6 +48,8 @@ export const checkoutWizard = defineWizard(
     })
     const payment = view({
       label: 'Payment',
+      description:
+        'Accepts a payment token and the last four digits. Keep the full card number in the browser.',
       // The draft holds the provider's token (+ last4 for display), never the card number: the
       // UI tokenises with the provider SDK BEFORE `setInput` (see App.tsx / payments.ts).
       input: z.object({
@@ -56,6 +59,7 @@ export const checkoutWizard = defineWizard(
       next: 'reserve',
     })
     const reserve = step({
+      description: 'Reserves stock for the cart. The demo leaves the release hook empty.',
       run: ({ context, deps }) => deps.inventory.reserve(context.cartId),
       label: 'Reserve stock',
       // One retry, 400 ms after the first failure.
@@ -73,7 +77,7 @@ export const checkoutWizard = defineWizard(
       label: 'Charge card',
     })
     const receipt = step({
-      description: 'Joins the earlier outputs into the receipt, which is the wizard output.',
+      description: 'Returns the customer, total, delivery choice, reservation ID and charge ID.',
       needs: { shipping, reserve, charge },
       run: ({ context, needs }) => ({
         customer: needs.shipping.name,

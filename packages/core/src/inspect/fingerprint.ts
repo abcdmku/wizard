@@ -38,7 +38,8 @@ function structuralNode(node: ManifestStep): unknown {
     sleep: node.sleep !== undefined,
     dynamicNext: node.dynamicNext ?? null,
     waitsFor: node.waitsFor ?? null,
-    child: node.child ?? null,
+    // Child headers also include prose and policies. Keep the original identity-only hash.
+    child: node.child ? { name: node.child.name, version: node.child.version } : null,
     input: stripSchema(node.input),
     output: stripSchema(node.output),
   }

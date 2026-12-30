@@ -15,22 +15,20 @@ import type { ManifestWarning } from '../authoring/compile'
 import type { CompiledStep, CompiledWizard, NeedSpec } from '../authoring/compiled'
 import { declaredTargets } from './node'
 
-const ANY = Symbol('any step')
-type Successors = readonly string[] | typeof ANY
-
 export function exclusiveJoinWarnings(
   def: CompiledWizard,
   path: readonly string[],
 ): readonly ManifestWarning[] {
-  const joins = def.order.flatMap((id) => {
-    const step = def.steps[id]
-    if (step === undefined) return []
-    const required = Object.values(step.needs ?? {}).flatMap((need) =>
-      need.kind === 'all' ? need.steps : [],
-    )
-    const deps = [...new Set(required)]
-    return deps.length > 1 ? [{ id, deps }] : []
-  })
+  const joins = []
+  for (const id of def.order) {
+    const needs = def.steps[id]?.needs
+    if (!needs) continue
+    const required = new Set<string>()
+    for (const need of Object.values(needs)) {
+      if (need.kind === 'all') for (const dep of need.steps) required.add(dep)
+    }
+    if (required.size > 1) joins.push({ id, deps: [...required] })
+  }
   if (joins.length === 0) return []
   const warnings: ManifestWarning[] = []
   const warned = new Set<string>()
@@ -40,20 +38,24 @@ export function exclusiveJoinWarnings(
     if (alternatives.length < 2) continue
     const outside = reach(def, def.start, choice)
     // The branch each step belongs to exclusively (reached from exactly one alternative).
-    const reaches = alternatives.map((alt) => reach(def, alt, choice))
-    const branchOf = (id: string): number | undefined => {
-      if (outside.has(id)) return undefined
-      const hits = reaches.flatMap((r, i) => (r.has(id) ? [i] : []))
-      return hits.length === 1 ? hits[0] : undefined
+    const branch = new Map<string, number>()
+    for (const [i, alt] of alternatives.entries()) {
+      for (const id of reach(def, alt, choice)) {
+        if (outside.has(id)) continue
+        if (branch.has(id)) {
+          branch.delete(id)
+          outside.add(id)
+        } else branch.set(id, i)
+      }
     }
     for (const { id: join, deps } of joins) {
       if (warned.has(join)) continue
-      const exclusive = deps.filter((dep) => branchOf(dep) !== undefined)
-      if (new Set(exclusive.map(branchOf)).size < 2) continue
+      const exclusive = deps.filter((dep) => branch.has(dep))
+      if (new Set(exclusive.map((dep) => branch.get(dep))).size < 2) continue
       warned.add(join)
       warnings.push({
         code: 'EXCLUSIVE_JOIN',
-        message: `step '${join}' needs all of ${exclusive.map((d) => `'${d}'`).join(', ')}, which are alternative branches of '${choice}' (only one runs); use needs: { result: { any: [...] } } or join after the branches merge`,
+        message: `'${join}' requires ${exclusive.map((d) => `'${d}'`).join(', ')}, but '${choice}' selects only one. Use needs: { result: { any: [...] } }.`,
         step: join,
         path,
       })
@@ -66,27 +68,24 @@ export function skippedNeedWarnings(
   def: CompiledWizard,
   path: readonly string[],
 ): readonly ManifestWarning[] {
-  return def.order.flatMap((source) => {
-    const step = def.steps[source]
-    if (step === undefined) return []
-    const edges = [
-      { target: step.waitTimeout?.next, role: 'timeout target', cause: 'times out' },
-      { target: step.fallback, role: 'fallback', cause: 'falls back' },
-    ]
-    return edges.flatMap(({ target, role, cause }): ManifestWarning[] => {
-      if (target === undefined || target === source) return []
-      const needs = Object.values(def.steps[target]?.needs ?? {})
-      if (!needs.some((need) => requires(need, source))) return []
-      return [
-        {
-          code: 'SKIPPED_NEED',
-          message: `step '${target}' is the ${role} of '${source}' and needs its output, but '${source}' is skipped when it ${cause}, so '${target}' is skipped too; declare the need as { optional: ${source} } and handle undefined, or remove it`,
-          step: target,
-          path,
-        },
-      ]
+  const warnings: ManifestWarning[] = []
+  function check(source: string, target: string, cause: string) {
+    if (target === source) return
+    const needs = Object.values(def.steps[target]?.needs ?? {})
+    if (!needs.some((need) => requires(need, source))) return
+    warnings.push({
+      code: 'SKIPPED_NEED',
+      message: `When '${source}' ${cause}, '${target}' skips because it needs the missing output. Use { optional: ${source} } and handle undefined, or remove the need.`,
+      step: target,
+      path,
     })
-  })
+  }
+  for (const source of def.order) {
+    const step = def.steps[source]
+    if (step?.waitTimeout) check(source, step.waitTimeout.next, 'times out')
+    if (step?.fallback !== undefined) check(source, step.fallback, 'falls back')
+  }
+  return warnings
 }
 
 /** Whether the need is unmet whenever `producer` is skipped. */
@@ -104,33 +103,20 @@ function alternativesOf(step: CompiledStep): readonly (readonly string[])[] {
   return onEvent.length > 0 ? [onEvent, [step.waitTimeout.next]] : []
 }
 
-function successors(step: CompiledStep): Successors {
-  const out: string[] = []
-  if (step.next.kind === 'static') out.push(...step.next.targets)
-  if (step.next.kind === 'dynamic') {
-    const targets = declaredTargets(step)
-    if (targets === undefined) return ANY
-    out.push(...targets)
-  }
-  if (step.waitTimeout !== undefined) out.push(step.waitTimeout.next)
-  if (step.fallback !== undefined) out.push(step.fallback)
-  return out
-}
-
-/** Steps reachable from `from` without passing through `avoid` (`ANY` reaches everything). */
-function reach(def: CompiledWizard, from: readonly string[], avoid: string): ReadonlySet<string> {
-  const seen = new Set<string>()
-  const queue = from.filter((id) => id !== avoid)
-  for (const id of queue) seen.add(id)
-  for (let id = queue.pop(); id !== undefined; id = queue.pop()) {
+/** Steps reachable from an entry without passing through the choice. */
+function reach(def: CompiledWizard, from: readonly string[], avoid: string): Set<string> {
+  const seen = new Set(from)
+  seen.delete(avoid)
+  for (const id of seen) {
     const step = def.steps[id]
-    if (step === undefined) continue
-    const next = successors(step)
-    if (next === ANY) return new Set(def.order)
-    for (const to of [...next, ...(def.feeds[id] ?? [])]) {
-      if (to === avoid || seen.has(to)) continue
-      seen.add(to)
-      queue.push(to)
+    if (!step) continue
+    if (step.next.kind !== 'none') {
+      if (!step.next.targets) return new Set(def.order)
+      for (const to of step.next.targets) if (to !== avoid) seen.add(to)
+    }
+    for (const to of def.feeds[id] ?? []) if (to !== avoid) seen.add(to)
+    for (const to of [step.waitTimeout?.next, step.fallback]) {
+      if (to !== undefined && to !== avoid) seen.add(to)
     }
   }
   return seen

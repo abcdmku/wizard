@@ -5,6 +5,8 @@ draws the last server frame and sends commands. The server owns movement,
 combat, loot, room phases, and the rules for player-bound items. Postgres keeps
 room state and command idempotency records across a restart.
 
+Review the [generated room flow](../../docs/flows/dungeon.md). Each phase declares all possible destinations. The event handler and world state determine which transition a player actually sees.
+
 ## Run it
 
 Requirements: Docker with Compose v2 and Node 20 or newer. Install k6 only for

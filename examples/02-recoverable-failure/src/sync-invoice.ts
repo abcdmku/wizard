@@ -19,7 +19,8 @@ export type LedgerFailure = {
 export const syncInvoice = defineWizard(
   {
     name: 'sync-invoice',
-    description: 'Posts an invoice to the ledger and retries while the ledger is unavailable.',
+    description:
+      'Posts an invoice to the ledger. After four failed attempts, the run pauses for a manual retry.',
     context: z.object({ invoiceId: z.string(), amount: z.number().positive() }),
     deps: boundary.trusted<Deps>(), // the host supplies these services
   },
@@ -27,6 +28,8 @@ export const syncInvoice = defineWizard(
     steps(
       {
         post: step({
+          description:
+            'Sends the amount to the ledger and reuses the same key for every attempt on this invoice.',
           run: ({ context, deps, idempotencyKey }) =>
             deps.ledger.post(context.invoiceId, context.amount, { idempotencyKey }),
           // Three retries follow the first call at 200 ms, 400 ms, and 800 ms.
@@ -43,7 +46,10 @@ export const syncInvoice = defineWizard(
           }),
           next: 'done',
         }),
-        done: step({ run: ({ context }) => `invoice ${context.invoiceId} posted` }),
+        done: step({
+          description: 'Confirms which invoice the ledger accepted.',
+          run: ({ context }) => `invoice ${context.invoiceId} posted`,
+        }),
       },
       { start: 'post' },
     ),

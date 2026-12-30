@@ -45,17 +45,10 @@ export class StepGraph {
 
   /** Steps with no path from start through normal, alternate or data activation edges. */
   warnUnreachable(start: readonly string[], path: readonly string[], out: ManifestWarning[]): void {
-    const reached = new Set<string>()
-    const queue = start.filter((s) => this.ids.includes(s))
-    for (const s of queue) reached.add(s)
-    for (let index = 0; index < queue.length; index += 1) {
-      const id = queue[index] as string
-      for (const t of this.nextEdges.get(id) ?? []) {
-        if (!reached.has(t)) {
-          reached.add(t)
-          queue.push(t)
-        }
-      }
+    // Starts have already been validated. Set iteration also visits newly added targets.
+    const reached = new Set(start)
+    for (const id of reached) {
+      for (const target of this.nextEdges.get(id) ?? []) reached.add(target)
     }
     for (const id of this.ids) {
       if (reached.has(id)) continue
@@ -75,25 +68,33 @@ function findCycles(
   edgesOf: (id: string) => readonly string[],
 ): readonly (readonly string[])[] {
   const cycles: string[][] = []
-  const seen = new Set<string>()
-  const visiting: string[] = []
-  const onStack = new Set<string>()
-  const visit = (id: string): void => {
-    if (onStack.has(id)) {
-      const cycle = visiting.slice(visiting.indexOf(id))
+  const reported = new Set<string>()
+  // An index is the node's active DFS frame. -1 means all its edges have been visited.
+  const position = new Map<string, number>()
+  const stack: { id: string; edges: readonly string[]; index: number }[] = []
+  function visit(id: string): void {
+    const start = position.get(id)
+    if (start === undefined) {
+      position.set(id, stack.length)
+      stack.push({ id, edges: edgesOf(id), index: 0 })
+    } else if (start >= 0) {
+      const cycle = stack.slice(start).map((frame) => frame.id)
       cycle.push(id)
-      const key = [...cycle].sort().join(' ')
-      if (!cycles.some((c) => [...c].sort().join(' ') === key)) cycles.push(cycle)
-      return
+      const key = JSON.stringify([...cycle].sort())
+      if (!reported.has(key)) cycles.push(cycle)
+      reported.add(key)
     }
-    if (seen.has(id)) return
-    seen.add(id)
-    onStack.add(id)
-    visiting.push(id)
-    for (const next of edgesOf(id)) visit(next)
-    visiting.pop()
-    onStack.delete(id)
   }
-  for (const id of ids) visit(id)
+  for (const id of ids) {
+    visit(id)
+    for (let frame = stack.at(-1); frame; frame = stack.at(-1)) {
+      const next = frame.edges[frame.index++]
+      if (next !== undefined) visit(next)
+      else {
+        position.set(frame.id, -1)
+        stack.pop()
+      }
+    }
+  }
   return cycles
 }

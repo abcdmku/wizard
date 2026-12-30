@@ -113,6 +113,8 @@ const phases = [
 export const dungeonFlow = defineWizard(
   {
     name: 'multiplayer-dungeon',
+    description:
+      'Each room phase waits for a world event. The updated world selects the next phase, including reconnects and rematches.',
     version: 2,
     context: boundary.trusted<DungeonFlowContext>(),
     events: {

@@ -8,16 +8,18 @@ export const DeploymentRequest = z.object({
 export const deploymentProbe = defineWizard(
   {
     name: 'deployment-probe',
-    description: 'Accepts a request id and echoes it, to prove a deployed build can run a wizard.',
+    description: 'Checks that a deployed build can run a wizard by echoing a request ID.',
     context: DeploymentRequest,
   },
   ({ step, steps }) =>
     steps({
       accept: step({
+        description: 'Acknowledges the request with its ID.',
         run: ({ context }) => ({ accepted: context.requestId }),
         next: 'done',
       }),
       done: step({
+        description: 'Returns the same ID and an accepted status for the caller to verify.',
         run: ({ context }) => ({
           requestId: context.requestId,
           status: 'accepted' as const,

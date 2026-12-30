@@ -7,6 +7,7 @@
 
 import type { Boundary } from '@openwizard/core'
 import type { StandardJSONSchemaV1 } from '@standard-schema/spec'
+import { isRecord } from '../record'
 import type { JSONSchema } from './types'
 
 /**
@@ -31,12 +32,5 @@ export function toJSONSchema(
 }
 
 function isConverter(value: unknown): value is StandardJSONSchemaV1.Converter {
-  return (
-    typeof value === 'object' &&
-    value !== null &&
-    'input' in value &&
-    typeof value.input === 'function' &&
-    'output' in value &&
-    typeof value.output === 'function'
-  )
+  return isRecord(value) && typeof value.input === 'function' && typeof value.output === 'function'
 }

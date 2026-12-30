@@ -46,9 +46,9 @@ describe('inspect data patterns', () => {
     ])
     expect(graph.warnings).toEqual([])
     const mermaid = toMermaid(graph)
-    expect(mermaid).toContain('amount -->|"needs: amount"| join')
-    expect(mermaid).toContain('remote -->|"needs: winner (any)"| join')
-    expect(mermaid).toContain('cached -->|"needs: winner (any) · needs: extra (optional)"| join')
+    expect(mermaid).toContain('amount --> n_join')
+    expect(mermaid).toContain('remote --> n_join')
+    expect(mermaid.match(/cached --> n_join/g)).toHaveLength(1)
   })
 
   it('keeps fallback and wait-timeout sources as happy-path sinks and draws alternate edges', () => {
@@ -83,8 +83,8 @@ describe('inspect data patterns', () => {
       { from: 'wait', to: 'recover', kind: 'timeout', path: [] },
     ])
     expect(graph.warnings.map((warning) => warning.code)).toEqual(['MULTIPLE_SINKS'])
-    expect(toMermaid(graph)).toContain('trip -.->|"fallback"| recover')
-    expect(toMermaid(graph)).toContain('wait -.->|"timeout 1m"| recover')
+    expect(toMermaid(graph)).toContain('trip -.->|"fallback"| n_recover')
+    expect(toMermaid(graph)).toContain('wait -.->|"timeout 1m"| n_recover')
   })
 
   it('exposes map concurrency, item output schemas and static or dynamic sleeps without running hooks', () => {
@@ -128,9 +128,9 @@ describe('inspect data patterns', () => {
     expect(graph.nodes[0]?.hooks).toEqual(['run', 'each', 'key'])
     expect(graph.nodes[2]?.hooks).toEqual(['sleep'])
     const mermaid = toMermaid(graph)
-    expect(mermaid).toContain('batch[["batch<br/>each · concurrency 3"]]')
-    expect(mermaid).toContain('pause[["pause<br/>sleep 1s"]]')
-    expect(mermaid).toContain('dynamic[["dynamic<br/>sleep (dynamic)"]]')
+    expect(mermaid).toContain('batch("Batch")')
+    expect(mermaid).toContain('pause("Pause")')
+    expect(mermaid).toContain('dynamic("Dynamic")')
   })
 
   it('warns when required needs pull both exclusive branch outputs', () => {
@@ -151,7 +151,7 @@ describe('inspect data patterns', () => {
       {
         code: 'EXCLUSIVE_JOIN',
         message:
-          "step 'join' needs all of 'left', 'right', which are alternative branches of 'choose' (only one runs); use needs: { result: { any: [...] } } or join after the branches merge",
+          "'join' requires 'left', 'right', but 'choose' selects only one. Use needs: { result: { any: [...] } }.",
         step: 'join',
         path: [],
       },
@@ -167,7 +167,7 @@ describe('inspect data patterns', () => {
     const graph = inspect(wizard)
     expect(graph.nodes[0]?.each).toEqual({})
     expect(JSON.parse(JSON.stringify(graph))).toEqual(graph)
-    expect(toMermaid(graph)).toContain('batch[["batch<br/>each"]]')
+    expect(toMermaid(graph)).toContain('batch("Batch")')
   })
 
   it('fingerprints need modes and map or sleep structure, while ignoring concurrency and delay tuning', () => {

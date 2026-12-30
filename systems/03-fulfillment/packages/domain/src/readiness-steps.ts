@@ -136,6 +136,7 @@ export function createReadinessSteps(step: FulfillmentStep) {
       next: 'readinessGate',
     }),
     readinessGate: step({
+      description: 'Start fraud review only when payment is authorized and stock is reserved.',
       targets: ['waitFraudReview', 'failReadiness'],
       next: ({ context }) =>
         context.paymentAuthorization.state === 'authorized' &&
@@ -148,6 +149,7 @@ export function createReadinessSteps(step: FulfillmentStep) {
       mapError: (error, { attempt }) => mappedFailure(error, attempt),
     }),
     waitFraudReview: step({
+      description: 'Capture payment only if a reviewer approves within 15 minutes.',
       waitFor: {
         'fraud.reviewed': ({ payload, update }) => {
           update({

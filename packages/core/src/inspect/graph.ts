@@ -13,7 +13,7 @@ import { isRecord } from '../record'
 import { fingerprint } from './fingerprint'
 import { exclusiveJoinWarnings, skippedNeedWarnings } from './joins'
 import { toJSONSchema } from './json-schema'
-import { declaredTargets, prose, toNode } from './node'
+import { toNode } from './node'
 import type { JSONSchema, Manifest, ManifestEdge, ManifestStep } from './types'
 
 /**
@@ -28,13 +28,11 @@ export function inspect(wizard: AnyWizardDefinition): Manifest {
   const edges: ManifestEdge[] = []
   const joinWarnings: ManifestWarning[] = []
   collect(compiled, [], nodes, edges, joinWarnings)
-  const schemas = wizardSchemas(compiled)
+  const header = wizardHeader(compiled)
   return {
-    name: compiled.name,
-    version: compiled.version,
-    ...prose(compiled),
-    fingerprint: fingerprint({ schemas, nodes, edges }),
-    schemas,
+    ...header,
+    ...(compiled.meta ? { meta: compiled.meta } : {}),
+    fingerprint: fingerprint({ schemas: header.schemas, nodes, edges }),
     nodes,
     edges,
     warnings: [...warnings, ...joinWarnings],
@@ -56,18 +54,17 @@ function collect(
   for (const id of def.order) {
     const step = def.steps[id]
     if (step === undefined) continue
-    nodes.push(
-      toNode(step, raw[id], {
-        path,
-        start: starts.has(id),
-        sink: sinks.has(id),
-        retry: def.policies.retry,
-      }),
-    )
+    const node = toNode(step, raw[id], {
+      path,
+      start: starts.has(id),
+      sink: sinks.has(id),
+      retry: def.policies.retry,
+    })
+    nodes.push(step.child ? { ...node, child: wizardHeader(step.child) } : node)
     if (step.next.kind === 'static') {
       for (const to of step.next.targets) edges.push({ from: id, to, kind: 'next', path })
     }
-    for (const to of declaredTargets(step) ?? []) edges.push({ from: id, to, kind: 'route', path })
+    for (const to of node.targets ?? []) edges.push({ from: id, to, kind: 'route', path })
     for (const [alias, need] of Object.entries(step.needs ?? {})) {
       for (const from of need.steps)
         edges.push({ from, to: id, kind: 'needs', alias, mode: need.kind, path })
@@ -91,15 +88,34 @@ function rawSteps(def: CompiledWizard): Readonly<Record<string, unknown>> {
   return isRecord(wizard) && isRecord(wizard.steps) ? wizard.steps : {}
 }
 
-/** JSON Schemas of the context (input side: what `create` accepts) and of every event payload. */
-function wizardSchemas(def: CompiledWizard): Manifest['schemas'] {
-  const wizard: unknown = def.identity
-  if (!isRecord(wizard)) return { events: {} }
-  const context = isBoundary(wizard.context) ? toJSONSchema(wizard.context, 'input') : undefined
-  const events: Record<string, JSONSchema | undefined> = {}
-  for (const name of Object.keys(def.events)) {
-    const schema = isRecord(wizard.events) ? wizard.events[name] : undefined
-    events[name] = isBoundary(schema) ? toJSONSchema(schema, 'input') : undefined
+/** Report each wizard in its own scope, without exposing bound services or functions. */
+function wizardHeader(def: CompiledWizard) {
+  const { autoRun, onFailure, concurrency, unmatchedEvents } = def.policies
+  const hooks = [
+    ...(def.output ? ['output'] : []),
+    ...Object.keys(def.on ?? {}).map((name) => `on:${name}`),
+    ...Object.keys(def.correlate ?? {}).map((name) => `correlate:${name}`),
+  ]
+  const wizard = isRecord(def.identity) ? def.identity : {}
+  const declared = isRecord(wizard.events) ? wizard.events : {}
+  const context = inputSchema(wizard.context)
+  const events: Record<string, JSONSchema | undefined> = Object.create(null)
+  for (const name of Object.keys(def.events)) events[name] = inputSchema(declared[name])
+  return {
+    name: def.name,
+    version: def.version,
+    ...(def.description !== undefined ? { description: def.description } : {}),
+    schemas: { ...(context !== undefined ? { context } : {}), events },
+    policies: {
+      autoRun,
+      onFailure,
+      unmatchedEvents: { ...unmatchedEvents },
+      ...(Number.isFinite(concurrency) ? { concurrency } : {}),
+    },
+    hooks,
   }
-  return { ...(context !== undefined ? { context } : {}), events }
+}
+
+function inputSchema(value: unknown) {
+  return isBoundary(value) ? toJSONSchema(value, 'input') : undefined
 }

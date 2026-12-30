@@ -1,61 +1,19 @@
 /**
- * Mermaid text primitives: unique safe identifiers, quoted labels, node shapes and durations.
+ * Mermaid text primitives: unique safe identifiers, quoted labels and durations.
  * @internal
  */
 
-import type { ManifestStep } from './types'
-
-const RESERVED = new Set([
-  'end',
-  'graph',
-  'subgraph',
-  'flowchart',
-  'style',
-  'classdef',
-  'class',
-  'click',
-  'linkstyle',
-  'direction',
-])
-
-/** Stable, unique, Mermaid-safe identifiers for (path, id) pairs. */
-export class Ids {
-  private readonly byKey = new Map<string, string>()
-  private readonly taken = new Set<string>()
-
-  of(segments: readonly string[]): string {
-    const k = JSON.stringify(segments)
-    const existing = this.byKey.get(k)
-    if (existing !== undefined) return existing
-    let base = segments.map(sanitize).join('__')
-    if (base.length === 0 || /^[0-9]/.test(base)) base = `n_${base}`
-    if (RESERVED.has(base.toLowerCase())) base = `${base}_`
-    let candidate = base
-    for (let n = 2; this.taken.has(candidate); n += 1) candidate = `${base}_${n}`
-    this.taken.add(candidate)
-    this.byKey.set(k, candidate)
-    return candidate
+/** Allocate Mermaid-safe identifiers, including when paths sanitize to the same text. */
+export function identifiers() {
+  const taken = new Set<string>()
+  return (path: readonly string[]): string => {
+    // A prefix avoids Mermaid keywords and inherited keys in the renderer's layout tables.
+    const base = 'n_' + path.join('__').replace(/\W/g, '_')
+    let id = base
+    for (let n = 2; taken.has(id); n++) id = `${base}_${n}`
+    taken.add(id)
+    return id
   }
-}
-
-function sanitize(segment: string): string {
-  return segment.replace(/^\$/, '_').replace(/[^A-Za-z0-9_]/g, '_')
-}
-
-/**
- * Mermaid entity codes for the characters that would end (`"`), break (`;`, `[` / `]`, `|`) or
- * reinterpret (`&`, `<`, `>`, `#` — HTML / entity syntax) a quoted label.
- */
-const ENTITIES: Readonly<Record<string, string>> = {
-  '"': '#quot;',
-  '&': '#amp;',
-  '<': '#lt;',
-  '>': '#gt;',
-  '#': '#35;',
-  ';': '#59;',
-  '[': '#91;',
-  ']': '#93;',
-  '|': '#124;',
 }
 
 /**
@@ -64,21 +22,9 @@ const ENTITIES: Readonly<Record<string, string>> = {
  */
 export function quote(...lines: readonly string[]): string {
   const safe = lines.map((line) =>
-    line.replace(/\r\n|\r|\n/g, ' ').replace(/["&<>#;[\]|]/g, (c) => ENTITIES[c] ?? c),
+    line.replace(/\r\n|\r|\n/g, ' ').replace(/["&<>#;[\]|]/g, (c) => `#${c.charCodeAt(0)};`),
   )
   return `"${safe.join('<br/>')}"`
-}
-
-/** A node declaration's shape around its quoted text: view `[…]`, step `[[…]]`, child `[/…/]`. */
-export function shape(kind: ManifestStep['kind'], text: string): string {
-  switch (kind) {
-    case 'view':
-      return `[${text}]`
-    case 'step':
-      return `[[${text}]]`
-    case 'child':
-      return `[/${text}/]`
-  }
 }
 
 /** `900000` → `15m`; falls back to the largest whole unit, else `ms`. */

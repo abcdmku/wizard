@@ -92,9 +92,18 @@ export interface ManifestStep {
   readonly completes?: true
   /** The step declares `compensate` (undone in reverse order when the run compensates). */
   readonly compensable?: true
+  /** The step can re-run with the same idempotency key after an interruption. */
+  readonly idempotent?: true
   readonly retry?: GraphRetry
-  /** Name and version of the child wizard of a `child` step (its nodes carry `path: [...path, id]`). */
-  readonly child?: { readonly name: string; readonly version: number }
+  /** The child wizard's header. Its nodes carry `path: [...path, id]`. */
+  readonly child?: {
+    readonly name: string
+    readonly version: number
+    readonly description?: string
+    readonly schemas?: Manifest['schemas']
+    readonly policies?: Manifest['policies']
+    readonly hooks?: readonly string[]
+  }
 }
 
 /**
@@ -123,6 +132,15 @@ export interface Manifest {
   readonly version: number
   readonly description?: string
   readonly meta?: Readonly<Record<string, JsonValue>>
+  /** Effective scheduling, failure and event policies. Missing concurrency means unbounded. */
+  readonly policies?: {
+    readonly autoRun: 'ready' | 'manual'
+    readonly onFailure: 'halt' | 'compensate'
+    readonly concurrency?: number
+    readonly unmatchedEvents: { readonly buffer: boolean; readonly ttlMs: number }
+  }
+  /** Wizard-level hook names (`output`, `on:event`, `correlate:event`). */
+  readonly hooks?: readonly string[]
   /**
    * A structure and schema drift signal, not a behaviour hash: 16 hex chars over step ids,
    * kinds, edges, waited events, child identities and the JSON Schemas. Declaration order and

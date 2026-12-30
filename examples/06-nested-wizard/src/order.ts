@@ -22,13 +22,15 @@ export const fulfilment = defineWizard(
     steps(
       {
         pick: view({
-          description: 'Replaces the default warehouse with the one the person picked.',
+          description: 'Asks the operator to choose the east or west warehouse.',
           input: z.object({ warehouse: z.enum(['east', 'west']) }),
           exit: ({ output, update }) => update({ warehouse: output.warehouse }),
           next: 'ship',
         }),
         // The last step's result, the tracking number, is the child's output.
         ship: step({
+          description:
+            'Asks the carrier to ship from that warehouse and returns the tracking number.',
           run: ({ context, deps }) => deps.carrier.ship(context.orderId, context.warehouse),
         }),
       },
@@ -45,16 +47,18 @@ export const order = defineWizard(
   },
   ({ step, child, steps }) => {
     const pay = step({
+      description: 'Charges the order amount before the warehouse can ship it.',
       run: ({ context, deps }) => deps.payments.charge(context.orderId, context.amount),
       next: 'fulfil',
     })
     // Matching dependency types let the child reuse the parent's services.
     // Parent observers see child events at path ['fulfil']; child observers see path [].
     const fulfil = child(fulfilment, {
-      description: 'Runs the fulfilment wizard. Its output is the child output.',
+      description: 'Passes the order ID to the child wizard and waits for its tracking number.',
       context: ({ context }) => ({ orderId: context.orderId }),
     })
     const receipt = step({
+      description: 'Returns the order ID and tracking number together.',
       needs: { fulfil },
       run: ({ context, needs }) => ({ orderId: context.orderId, tracking: needs.fulfil.tracking }),
     })

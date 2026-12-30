@@ -32,16 +32,19 @@ export function definePipeline(policies: { concurrency: number; autoRun?: 'ready
       // needs activates a consumer and supplies its typed producer output.
       // Ingest does not need explicit next edges to start both branches.
       const normalize = step({
+        description: 'Runs the normalizer and returns the number of rows it processed.',
         needs: { ingest },
         run: ({ needs, deps }) => deps.normalizer.run(needs.ingest.rows),
       })
       const enrich = step({
+        description: 'When enrichment is on, returns the enriched row count and a quality score.',
         needs: { ingest },
         when: ({ context }) => context.enrichment === 'on',
         run: ({ needs, deps }) => deps.enricher.run(needs.ingest.rows),
       })
       const gate = step({
-        description: 'Stores the batch unless enrichment ran and scored below 0.8.',
+        description:
+          'Quarantines scores below 0.8. Batches with enrichment off go straight to storage.',
         // Optional needs wait for the producer to settle and return undefined if it was skipped.
         // A plain enrich need would skip this join when enrichment is disabled.
         needs: { normalize, enrichment: { optional: enrich } },
@@ -53,6 +56,7 @@ export function definePipeline(policies: { concurrency: number; autoRun?: 'ready
       })
       // The gate starts persist or quarantine. Their needs supply the branch results.
       const persist = step({
+        description: 'Writes both row counts to the warehouse, using zero for skipped enrichment.',
         needs: { normalize, enrichment: { optional: enrich } },
         run: ({ needs, deps }) =>
           deps.warehouse.write({
@@ -66,7 +70,7 @@ export function definePipeline(policies: { concurrency: number; autoRun?: 'ready
         run: ({ needs }) => `quarantined (quality ${needs.enrichment?.quality ?? 0})`,
       })
       const done = step({
-        description: 'Reports the stored row count. It is skipped when persist is skipped.',
+        description: 'Reports the original row count after the warehouse accepts the batch.',
         needs: { ingest, persist },
         run: ({ needs }) => `stored ${needs.ingest.rows} rows`,
       })

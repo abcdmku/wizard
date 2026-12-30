@@ -1,238 +1,210 @@
 /**
- * `toMarkdown(graph)` — render a manifest (from `inspect(wizard)`) as one Markdown page: the
- * diagram, a table of every step, the facts of each step, the context and event schemas and the
- * analysis warnings. Pure text, so the page can be committed and compared.
+ * `toMarkdown(graph)` — render a manifest (from `inspect(wizard)`) as one Markdown page: a picture,
+ * how to call the wizard, the inputs it takes, its warnings and a fold with every other fact. Pure
+ * text, so the page can be committed and compared.
  *
  * @packageDocumentation
  */
 
-import { samePath } from '../machine/util'
-import { describeSchema, fieldTable } from './markdown-schema'
-import { toMermaid } from './mermaid'
+import { type Group, groupByPath } from './groups'
+import { sentence, stepNotes } from './map-notes'
+import { describeSchema, type Field, fieldsOf } from './markdown-schema'
+import { stepTable } from './markdown-steps'
+import { code, prose, table } from './markdown-text'
+import { renderMermaid, title } from './mermaid'
 import { duration } from './mermaid-syntax'
-import type { GraphNeed, Manifest, ManifestEdge, ManifestStep } from './types'
+import type { Manifest, ManifestStep } from './types'
+
+/** The wizard a group of steps belongs to: the root manifest, or the header of a child. */
+type Header = NonNullable<ManifestStep['child']>
+
+interface Section extends Group {
+  readonly header: Header
+}
 
 /**
- * Render a manifest as a Markdown page for people and coding agents: a title with the version
- * and fingerprint, the `toMermaid` diagram, then per wizard (root first, each child wizard under its
- * step) a table of when every step starts, what it does and where it leads, followed by one
- * section per step with its needs, guard, retry, timeout, undo hook, hooks and JSON Schemas.
- * Ends with the context fields, the declared events with the steps that wait for or handle
- * them, and the warnings. Only manifest facts are printed: a hook is named, never executed or
- * described. Deterministic for a given manifest.
+ * Render a manifest as a Markdown page: a picture, how to call the wizard, its forms and events,
+ * its warnings, and a fold with the facts of every step. Rendering is deterministic and never
+ * calls hooks.
+ *
+ * The picture is a Mermaid diagram. Pass `image`, the path of a file written from `toSVG`, to show
+ * that instead.
  * @public
  */
-export function toMarkdown(graph: Manifest): string {
-  const lines: string[] = [`# ${graph.name}`, '']
-  if (graph.description !== undefined) lines.push(graph.description, '')
-  lines.push(
-    `Wizard \`${graph.name}\`, version ${graph.version}, fingerprint \`${graph.fingerprint}\`.`,
-    '',
-    '## Diagram',
-    '',
-    '```mermaid',
-    toMermaid(graph),
-    '```',
-    '',
-  )
-  for (const path of wizardPaths(graph)) lines.push(...wizardSection(graph, path))
-  if (graph.schemas.context !== undefined) {
-    lines.push('## Context', '', ...fieldTable(graph.schemas.context), '')
-  }
-  lines.push(...eventsSection(graph), ...warningsSection(graph))
-  return `${lines.join('\n').trimEnd()}\n`
-}
-
-/** The root wizard, then every child wizard in node order. */
-function wizardPaths(graph: Manifest): (readonly string[])[] {
-  const paths: (readonly string[])[] = [[]]
-  for (const node of graph.nodes) if (node.child !== undefined) paths.push([...node.path, node.id])
-  return paths.filter((path) => graph.nodes.some((node) => samePath(node.path, path)))
-}
-
-function wizardSection(graph: Manifest, path: readonly string[]): string[] {
-  const nodes = graph.nodes.filter((node) => samePath(node.path, path))
-  const edges = graph.edges.filter((edge) => samePath(edge.path, path))
-  const owner = graph.nodes.find((node) => samePath([...node.path, node.id], path))
-  const title =
-    owner?.child === undefined
-      ? '## Steps'
-      : `## Steps of ${code(owner.child.name)}, the child wizard of step ${code(stepName(owner))}`
-  const rows = nodes.map((node) => [
-    code(node.id),
-    node.kind,
-    startsWhen(node, edges).join('; '),
-    does(node),
-    leadsTo(node, edges).join('; '),
-  ])
+export function toMarkdown(graph: Manifest, options: { readonly image?: string } = {}): string {
+  const groups = groupByPath(graph)
+  const sections: Section[] = []
+  for (const group of groups.values())
+    sections.push({ ...group, header: group.owner?.child ?? graph })
+  const picture =
+    options.image === undefined
+      ? ['```mermaid', renderMermaid(graph.name, groups), '```', '', ...purposeTable(graph)]
+      : [`![Map of ${prose(graph.name)}](${options.image})`]
   return [
-    title,
+    `# ${prose(graph.name)}`,
     '',
-    ...table(['Step', 'Kind', 'Starts when', 'Does', 'Then'], rows),
+    ...(graph.description ? [prose(graph.description), ''] : []),
+    ...picture,
     '',
-    ...nodes.flatMap((node) => stepSection(node, edges)),
+    '## How to call it',
+    '',
+    'Pass context to `wizard.create`, then `await run.start()`.',
+    '',
+    ...contextTable(graph),
+    ...formTable(sections),
+    ...eventTable(sections),
+    ...warningList(graph),
+    '<details>',
+    '<summary>Steps, data and policies</summary>',
+    '',
+    ...sections.flatMap((section) => details(section, graph)),
+    '</details>',
+  ].join('\n')
+}
+
+const stepName = (node: ManifestStep) => code([...node.path, node.id].join(' / '))
+
+/** Mermaid boxes hold a title only, so the notes and purpose of each step follow in a table. */
+function purposeTable(graph: Manifest): string[] {
+  const rows = graph.nodes.map((node) => {
+    const notes = prose(sentence(stepNotes(node)))
+    const about = node.description ?? (node.label || !notes ? title(node) : '')
+    return [stepName(node), [notes, prose(about)].filter(Boolean).join('. ')]
+  })
+  return table(['Step', 'What happens'], rows)
+}
+
+const fieldRow = ({ name, type, required, description }: Field) => [
+  name && code(required ? name : `${name}?`),
+  code(type),
+  description,
+]
+
+function contextTable({ schemas }: Header, heading = '### Context'): string[] {
+  const fields = schemas?.context ? fieldsOf(schemas.context) : []
+  if (!fields.length) return []
+  return [heading, '', ...table(['Field', 'Type', 'Description'], fields.map(fieldRow)), '']
+}
+
+function formTable(sections: readonly Section[]): string[] {
+  const rows = sections
+    .flatMap(({ nodes }) => [...nodes.values()])
+    .filter((node) => node.kind === 'view')
+    .flatMap((node) =>
+      fieldsOf(node.input ?? {}).map((field) => [stepName(node), ...fieldRow(field)]),
+    )
+  if (!rows.length) return []
+  return [
+    '### Forms',
+    '',
+    'Check `ok` after `await run.setInput(step, draft)` and `await run.next()`.',
+    '',
+    ...table(['Form', 'Field', 'Type', 'Description'], rows),
+    '',
   ]
 }
 
-function stepSection(node: ManifestStep, edges: readonly ManifestEdge[]): string[] {
-  const facts: string[] = [
-    `Starts when: ${startsWhen(node, edges).join('; ')}.`,
-    `Then: ${leadsTo(node, edges).join('; ')}.`,
+function eventTable(sections: readonly Section[]): string[] {
+  const rows = sections.flatMap(({ header, nodes }) => {
+    const receivers = new Map<string, Set<string>>()
+    const add = (hook: string, name: string) => {
+      const event = /^(?:waitFor|on):(.*)$/s.exec(hook)?.[1]
+      if (event === undefined) return
+      const names = receivers.get(event) ?? new Set()
+      receivers.set(event, names.add(name))
+    }
+    for (const node of nodes.values()) for (const hook of node.hooks) add(hook, stepName(node))
+    const everyStep = nodes.size > 1
+    return Object.entries(header.schemas?.events ?? {}).map(([event, schema]) => {
+      const steps = [...(receivers.get(event) ?? [])]
+      const names = everyStep && steps.length === nodes.size ? ['every step'] : steps
+      if (header.hooks?.includes(`on:${event}`)) names.push('the wizard')
+      return [code(event), names.join(', '), schema ? code(describeSchema(schema)) : '']
+    })
+  })
+  if (!rows.length) return []
+  return [
+    '### Events',
+    '',
+    'Check `ok` after `await run.send(event, payload)`.',
+    '',
+    ...table(['Event', 'Goes to', 'Payload'], rows),
+    '',
   ]
-  for (const [alias, need] of Object.entries(node.needs ?? {})) {
-    facts.push(`${code(`needs.${alias}`)} is ${needText(need)}.`)
-  }
-  if (node.hooks.includes('when')) facts.push('Skipped when its `when` guard returns false.')
-  if (node.retry !== undefined) facts.push(`Retry: ${retryText(node.retry)}.`)
-  if (node.timeout !== undefined && node.waitsFor === undefined) {
-    facts.push(`Each run times out after ${duration(node.timeout)}.`)
-  }
-  if (node.compensable === true) {
-    facts.push('Has a `compensate` hook that undoes it when the run compensates.')
-  }
-  if (node.hooks.length > 0) facts.push(`Hooks: ${node.hooks.map(code).join(', ')}.`)
+}
 
-  const lines = [`### ${stepName(node)}`, '']
-  if (node.label !== undefined) lines.push(`${node.label}.`, '')
-  if (node.description !== undefined) lines.push(node.description, '')
-  lines.push(...facts.map((fact) => `- ${fact}`), '')
-  const input = node.input === undefined ? [] : fieldTable(node.input)
-  if (input.length > 0) lines.push('Input:', '', ...input, '')
-  const output = node.output === undefined ? [] : fieldTable(node.output)
-  // A view's output side usually prints the same table as its input side.
-  if (output.length > 0 && output.join() !== input.join()) {
-    lines.push('Output:', '', ...output, '')
-  }
+/** A loop is often intended, so loops are counted here and listed in the fold. */
+function warningList({ warnings }: Manifest): string[] {
+  const loops = warnings.filter((warning) => warning.code === 'NAV_CYCLE').length
+  const lines = warnings
+    .filter((warning) => warning.code !== 'NAV_CYCLE')
+    .map(({ code: kind, path, step, message }) => {
+      const parts = step === undefined ? path : [...path, step]
+      const place = parts.length ? ` at ${code(parts.join(' / '))}` : ''
+      return `- ${code(kind)}${place}: ${prose(message)}`
+    })
+  if (loops)
+    lines.push(
+      `- ${code('NAV_CYCLE')}: ${loops} ${loops === 1 ? 'loop needs' : 'loops need'} a condition or an event that ends ${loops === 1 ? 'it' : 'them'}.`,
+    )
+  return lines.length ? ['## Warnings', '', ...lines, ''] : []
+}
+
+function details(section: Section, graph: Manifest): string[] {
+  const { owner, header, nodes } = section
+  const lines = owner ? [`### Child ${code(header.name)} at ${stepName(owner)}`, ''] : []
+  if (owner && header.description) lines.push(prose(header.description), '')
+  lines.push(
+    `- Version ${header.version}${owner ? '' : `, fingerprint ${code(graph.fingerprint)}`}`,
+  )
+  lines.push(`- Result: ${resultText(section)}`)
+  lines.push(...policyLines(header), '')
+  if (owner) lines.push(...contextTable(header, '**Context**'))
+  lines.push(...stepTable(section), '')
+  for (const node of nodes.values()) lines.push(...outputTable(node))
+  const path = owner ? [...owner.path, owner.id] : []
+  const loops = graph.warnings.filter(
+    (warning) => warning.code === 'NAV_CYCLE' && warning.path.join('/') === path.join('/'),
+  )
+  if (loops.length) lines.push('**Loops**', '')
+  for (const { message } of loops)
+    lines.push(`- ${code(message.replace(/^navigation cycle: | \(allowed;.*$/gs, ''))}`)
+  if (loops.length) lines.push('')
   return lines
 }
 
-function startsWhen(node: ManifestStep, edges: readonly ManifestEdge[]): string[] {
-  const into = (kind: ManifestEdge['kind']): string[] =>
-    edges.flatMap((edge) =>
-      edge.to === node.id && edge.kind === kind && edge.from !== null ? [code(edge.from)] : [],
+function resultText({ header, nodes }: Section): string {
+  if (header.hooks?.includes('output')) return 'the `output` hook'
+  const ends = [...nodes.values()].filter((node) => node.completes).map((node) => code(node.id))
+  if (!ends.length) return 'none, because no step ends the run'
+  return ends.length === 1 ? `the output of ${ends[0]}` : `the last of ${ends.join(', ')} to finish`
+}
+
+function policyLines({ policies, hooks, schemas }: Header): string[] {
+  const lines: string[] = []
+  if (policies) {
+    const { autoRun, onFailure, concurrency, unmatchedEvents } = policies
+    lines.push(
+      `- Policies: \`autoRun\` ${autoRun}, \`concurrency\` ${concurrency ?? 'unlimited'}, \`onFailure\` ${onFailure}`,
     )
-  const parts: string[] = []
-  if (node.start === true) parts.push('its wizard starts')
-  if (into('next').length > 0) parts.push(`${list(into('next'), 'or')} finishes`)
-  if (into('route').length > 0) parts.push(`${list(into('route'), 'or')} routes here`)
-  if (into('timeout').length > 0) parts.push(`${list(into('timeout'), 'or')} times out`)
-  if (into('fallback').length > 0) parts.push(`${list(into('fallback'), 'or')} fails for good`)
-  // A need activates its consumer, so its producers are both gate and trigger. A routed step
-  // is the exception: only the route starts it, and its needs hold it.
-  const hold = into('route').length > 0 ? 'only after ' : ''
-  for (const need of Object.values(node.needs ?? {})) {
-    const steps = need.steps.map(code)
-    parts.push(
-      need.kind === 'any'
-        ? `${hold}the first of ${list(steps, 'or')} finishes`
-        : `${hold}${list(steps, 'and')} ${verb(need.kind === 'optional' ? 'settle' : 'finish', steps.length)}`,
-    )
+    if (Object.keys(schemas?.events ?? {}).length)
+      lines.push(
+        `- Early events: ${unmatchedEvents.buffer ? `kept for ${duration(unmatchedEvents.ttlMs)}` : 'dropped'}`,
+      )
   }
-  return parts.length > 0 ? parts : ['never, nothing activates it']
+  if (hooks?.length) lines.push(`- Wizard hooks: ${hooks.map(code).join(', ')}`)
+  return lines
 }
 
-function does(node: ManifestStep): string {
-  const each = node.each === undefined ? '' : ' for each item'
-  if (node.kind === 'view') return 'Collects input from a person'
-  if (node.child !== undefined) {
-    return `Runs child wizard ${code(node.child.name)} version ${node.child.version}${each}`
-  }
-  if (node.waitsFor !== undefined) return `Waits for ${list(node.waitsFor.map(code), 'or')}`
-  if (node.sleep !== undefined) {
-    return node.sleep === 'dynamic'
-      ? 'Sleeps for a time computed by its `sleep` hook'
-      : `Sleeps ${duration(node.sleep)}`
-  }
-  if (node.hooks.includes('run')) return `Runs work${each}`
-  return 'Routes'
-}
-
-function leadsTo(node: ManifestStep, edges: readonly ManifestEdge[]): string[] {
-  const out = (kind: ManifestEdge['kind']): string[] =>
-    edges.flatMap((edge) => (edge.from === node.id && edge.kind === kind ? [code(edge.to)] : []))
-  const parts: string[] = []
-  if (out('next').length > 0) parts.push(list(out('next'), 'and'))
-  if (out('route').length > 0) {
-    parts.push(`${list(out('route'), 'or')}, chosen by its \`next\` function`)
-  } else if (node.dynamicNext === true) {
-    parts.push('steps chosen by its `next` function')
-  }
-  if (out('needs').length > 0) parts.push(`feeds ${list([...new Set(out('needs'))], 'and')}`)
-  for (const target of out('timeout')) {
-    const after = node.timeout === undefined ? '' : ` after ${duration(node.timeout)}`
-    parts.push(`${target}${after} without an event`)
-  }
-  for (const target of out('fallback')) parts.push(`${target} if it fails for good`)
-  if (node.completes === true) parts.push('ends its branch, and its output can be the result')
-  return parts.length > 0 ? parts : ['ends its branch']
-}
-
-function needText(need: GraphNeed): string {
-  const steps = need.steps.map(code)
-  if (need.kind === 'any') return `the output of whichever of ${list(steps, 'or')} finishes first`
-  if (need.kind === 'optional') return `the output of ${list(steps, 'and')}, or \`undefined\``
-  return `the output of ${list(steps, 'and')}`
-}
-
-function retryText(retry: NonNullable<ManifestStep['retry']>): string {
-  const count = `up to ${retry.retries} ${retry.retries === 1 ? 'retry' : 'retries'} after the first run`
-  const backoff =
-    retry.backoff === undefined
-      ? 'with no delay'
-      : retry.backoff === 'exponential'
-        ? `with exponential backoff from ${duration(retry.baseMs ?? 200)}`
-        : `${duration(retry.backoff)} apart`
-  return `${count}, ${backoff}${retry.when === true ? ', only for errors its `when` accepts' : ''}`
-}
-
-function eventsSection(graph: Manifest): string[] {
-  const names = Object.keys(graph.schemas.events)
-  if (names.length === 0) return []
-  const users = (event: string, hook: 'waitFor' | 'on'): string =>
-    graph.nodes
-      .filter((node) => node.hooks.includes(`${hook}:${event}`))
-      .map((node) => code(stepName(node)))
-      .join(', ')
-  const rows = names.map((event) => [
-    code(event),
-    code(describeSchema(graph.schemas.events[event])),
-    users(event, 'waitFor'),
-    users(event, 'on'),
-  ])
-  return ['## Events', '', ...table(['Event', 'Payload', 'Completes', 'Also handled by'], rows), '']
-}
-
-function warningsSection(graph: Manifest): string[] {
-  if (graph.warnings.length === 0) return []
-  const rows = graph.warnings.map((warning) => [
-    code(warning.code),
-    warning.step === undefined ? '' : code([...warning.path, warning.step].join(' / ')),
-    warning.message,
-  ])
-  return ['## Warnings', '', ...table(['Code', 'Step', 'Message'], rows), '']
-}
-
-/** A step id, prefixed with its child path (`fulfil / pick`), unique within the page. */
-function stepName(node: ManifestStep): string {
-  return [...node.path, node.id].join(' / ')
-}
-
-/** `finishes` for one subject, `finish` for several. */
-function verb(base: 'finish' | 'settle', count: number): string {
-  return count === 1 ? `${base}${base === 'finish' ? 'es' : 's'}` : base
-}
-
-function code(text: string): string {
-  return `\`${text}\``
-}
-
-function list(items: readonly string[], word: 'and' | 'or'): string {
-  if (items.length <= 2) return items.join(` ${word} `)
-  return `${items.slice(0, -1).join(', ')} ${word} ${items[items.length - 1]}`
-}
-
-function table(head: readonly string[], rows: readonly (readonly string[])[]): string[] {
-  const row = (cells: readonly string[]): string =>
-    `| ${cells.map((cell) => cell.replaceAll('|', '\\|').replaceAll(/\s*\n\s*/g, ' ')).join(' | ')} |`
-  return [row(head), row(head.map(() => '---')), ...rows.map(row)]
+/** The output of a form is its input, so only a step that changes the shape gets a table. */
+function outputTable(node: ManifestStep): string[] {
+  if (!node.output) return []
+  const rows = fieldsOf(node.output).map(fieldRow)
+  if (node.input && String(rows) === String(fieldsOf(node.input).map(fieldRow))) return []
+  return [
+    `**Output of ${code(node.id)}**`,
+    '',
+    ...table(['Field', 'Type', 'Description'], rows),
+    '',
+  ]
 }

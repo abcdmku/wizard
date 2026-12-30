@@ -106,7 +106,7 @@ describe('inspect', () => {
         path: [],
         hooks: ['context'], // authoring name (compiled: childContext)
         needs: { reserve: { kind: 'all', steps: ['reserve'] } },
-        child: { name: 'child', version: 2 },
+        child: expect.objectContaining({ name: 'child', version: 2, hooks: ['output'] }),
       },
       { id: 'done', kind: 'step', path: [], hooks: ['run'], completes: true },
       { id: 'expired', kind: 'step', path: [], hooks: [], completes: true },

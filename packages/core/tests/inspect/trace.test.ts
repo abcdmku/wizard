@@ -1,11 +1,16 @@
 import { describe, expect, it } from 'vitest'
 import { boundary } from '../../src/authoring/boundary'
-import { formatTrace } from '../../src/inspect'
+import { formatTrace, traceLine } from '../../src/inspect'
 import { createTestScheduler } from '../../src/interpreter/test-scheduler'
 import type { RunEvent } from '../../src/wizard/create-wizard'
 import { defineWizard } from '../../src/wizard/define-wizard'
 
 describe('formatTrace', () => {
+  it('formats wall time with leading zeros in local time', () => {
+    const at = new Date(2026, 0, 15, 9, 3, 8, 4).getTime()
+    expect(traceLine({ type: 'run.reset', at, seq: 1, path: [] }).at).toBe('09:03:08.004')
+  })
+
   it('narrates a run one line per event, relative to the first event, without bookkeeping', async () => {
     let calls = 0
     const wizard = defineWizard(

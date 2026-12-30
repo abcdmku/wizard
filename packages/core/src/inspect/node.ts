@@ -29,59 +29,44 @@ export function toNode(step: CompiledStep, raw: unknown, site: NodeSite): Manife
     record?.config.run !== undefined || step.child !== undefined
       ? (step.retry ?? site.retry)
       : undefined
-  const { input, output } = schemasOf(record)
-  return {
+  // Keep absent fields out of the serialized manifest without allocating a spread per flag.
+  const node: { -readonly [K in keyof ManifestStep]: ManifestStep[K] } = {
     id: step.id,
     kind: step.kind,
-    ...(step.label !== undefined ? { label: step.label } : {}),
-    ...prose(step),
     path: site.path,
     hooks: hookNames(step, record),
-    ...(step.needs !== undefined ? { needs: step.needs } : {}),
-    ...(step.each !== undefined
-      ? {
-          each: {
-            ...(Number.isFinite(step.each.concurrency)
-              ? { concurrency: step.each.concurrency }
-              : {}),
-            ...(step.each.key !== undefined ? { keyed: true as const } : {}),
-          },
-        }
-      : {}),
-    ...(step.sleep !== undefined
-      ? { sleep: typeof step.sleep === 'number' ? step.sleep : ('dynamic' as const) }
-      : {}),
-    ...(step.fallback !== undefined ? { fallback: step.fallback } : {}),
-    ...(timeout !== undefined ? { timeout } : {}),
-    ...(step.next.kind === 'dynamic' ? { dynamicNext: true as const } : {}),
-    ...(targets !== undefined ? { targets } : {}),
-    ...(site.start ? { start: true as const } : {}),
-    ...(input !== undefined ? { input } : {}),
-    ...(output !== undefined ? { output } : {}),
-    ...(waitsFor.length > 0 ? { waitsFor } : {}),
-    ...(site.sink ? { completes: true as const } : {}),
-    ...(step.hooks.compensate !== undefined ? { compensable: true as const } : {}),
-    ...(retry !== undefined ? { retry: retryFacts(retry) } : {}),
-    ...(step.child !== undefined
-      ? { child: { name: step.child.name, version: step.child.version } }
-      : {}),
   }
+  if (step.label !== undefined) node.label = step.label
+  if (step.description !== undefined) node.description = step.description
+  if (step.meta) node.meta = step.meta
+  if (step.needs) node.needs = step.needs
+  if (step.each) {
+    const { concurrency, key } = step.each
+    node.each = {
+      ...(Number.isFinite(concurrency) ? { concurrency } : {}),
+      ...(key ? { keyed: true } : {}),
+    }
+  }
+  if (step.sleep !== undefined) node.sleep = typeof step.sleep === 'number' ? step.sleep : 'dynamic'
+  if (step.fallback !== undefined) node.fallback = step.fallback
+  if (timeout !== undefined) node.timeout = timeout
+  if (step.next.kind === 'dynamic') node.dynamicNext = true
+  if (targets) node.targets = targets
+  if (site.start) node.start = true
+  const { input, output } = schemasOf(record)
+  if (input) node.input = input
+  if (output) node.output = output
+  if (waitsFor.length) node.waitsFor = waitsFor
+  if (site.sink) node.completes = true
+  if (step.hooks.compensate) node.compensable = true
+  if (step.idempotent) node.idempotent = true
+  if (retry) node.retry = retryFacts(retry)
+  return node
 }
 
 /** Declared targets of a dynamic `next`, or `undefined`. */
 export function declaredTargets(step: CompiledStep): readonly string[] | undefined {
   return step.next.kind === 'dynamic' ? step.next.targets : undefined
-}
-
-/** `description` / `meta` of a compiled step or wizard, when set. */
-export function prose({
-  description,
-  meta,
-}: Pick<CompiledStep, 'description' | 'meta'>): Pick<ManifestStep, 'description' | 'meta'> {
-  return {
-    ...(description !== undefined ? { description } : {}),
-    ...(meta !== undefined ? { meta } : {}),
-  }
 }
 
 /** Compiled adapter names → the names the author wrote. */
@@ -131,13 +116,6 @@ function schemasOf(record: AnyStep | undefined): {
 }
 
 function retryFacts(policy: RetryPolicy): GraphRetry {
-  return {
-    retries: policy.retries,
-    ...(policy.backoff !== undefined ? { backoff: policy.backoff } : {}),
-    ...(policy.baseMs !== undefined ? { baseMs: policy.baseMs } : {}),
-    ...(policy.factor !== undefined ? { factor: policy.factor } : {}),
-    ...(policy.maxBackoffMs !== undefined ? { maxBackoffMs: policy.maxBackoffMs } : {}),
-    ...(policy.jitter !== undefined ? { jitter: policy.jitter } : {}),
-    ...(policy.when !== undefined ? { when: true as const } : {}),
-  }
+  const { when, ...values } = policy
+  return when ? { ...values, when: true } : values
 }

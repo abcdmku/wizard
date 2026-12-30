@@ -24,6 +24,8 @@ import { buildRiskInput, evaluateEligibility, initialBusinessProfile } from './r
 export const intakeFlow = defineWizard(
   {
     name: 'conditional-grant-intake',
+    description:
+      'Collects a grant application, checks risk and lets a reviewer request changes before a final decision.',
     version: 1,
     context: IntakeContextSchema,
     deps: boundary.trusted<IntakeDeps>(),
@@ -64,6 +66,7 @@ export const intakeFlow = defineWizard(
       needs: { consent },
     })
     const businessProfile = view({
+      description: 'Incorporated applicants must identify their beneficial owners.',
       input: BusinessProfileInputSchema,
       initial: ({ context }) => initialBusinessProfile(context.prefill),
       exit: ({ output, update }) => update({ businessProfile: output }),
@@ -87,6 +90,8 @@ export const intakeFlow = defineWizard(
       needs: { profile: { any: [businessProfile, beneficialOwners] } },
     })
     const eligibilityRoute = step({
+      description:
+        'Requests financial records, hardship evidence or an appeal based on eligibility.',
       next: ({ context }) => {
         if (context.eligibility === undefined) throw new Error('Eligibility result is missing')
         if (context.eligibility.path === 'standard') return 'standardFinancials'
@@ -149,6 +154,7 @@ export const intakeFlow = defineWizard(
       needs: { queueRisk },
     })
     const riskRoute = step({
+      description: 'Accepts an automatic decision or sends the application to a reviewer.',
       next: ({ context }) => {
         if (context.risk === undefined) throw new Error('Risk result is missing')
         if (context.risk.outcome === 'approved') return 'approved'
@@ -174,6 +180,7 @@ export const intakeFlow = defineWizard(
       needs: { riskRoute },
     })
     const manualRoute = step({
+      description: 'Applies the decision or returns the applicant to the first requested edit.',
       next: ({ context }) => {
         const decision = context.reviewerDecision?.decision
         if (decision === 'approve') return 'approved'

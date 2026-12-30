@@ -10,9 +10,30 @@ import { inspect, toMarkdown } from '@openwizard/core/inspect'
 console.log(toMarkdown(inspect(wizard)))
 ```
 
-`toMarkdown` prints one page: a diagram, a table of when each step starts, what it does and where it leads, then each step's typed needs, retry, timeout, undo hook and schemas, then the context fields, events and warnings. `inspect(wizard)` returns the same facts as JSON. Neither one runs a hook.
+`toMarkdown` opens with a diagram and what each step does, then lists the context, forms and events under **How to call it**. The fold at the end has what starts each step, its hooks, retries, needs and outputs, and the structural fingerprint. `inspect(wizard)` returns the same facts as JSON. Neither one runs a hook.
 
-For a run that exists:
+To see the wizard as a map, write `toSVG(inspect(wizard))` to a file. A solid line always runs. A dashed line runs only when a router, a deadline or a failure selects it. A filled stop can be the result.
+
+### Keep a review page beside the code
+
+In a Vitest test, import the definition from a module that only declares the wizard. Importing a module executes its top-level code.
+
+```ts title="packages/docs/snippets/learn/review.test.ts"
+import { inspect, toMarkdown } from '@openwizard/core/inspect'
+import { expect, it } from 'vitest'
+import { approval } from './wait'
+
+it('keeps the approval diagram and step table current', async () => {
+  const page = toMarkdown(inspect(approval))
+  await expect(page).toMatchFileSnapshot('./approval.md')
+})
+```
+
+Pass `{ image: './approval.svg' }` as the second argument of `toMarkdown` to show a file written from `toSVG` in place of the Mermaid diagram.
+
+Run `vitest run review.test.ts -u` to write the page. Review the Markdown diff and commit it with the wizard. Run `vitest run` in CI to detect stale pages. Check the source and tests for changes inside hooks. The fingerprint covers structure and schemas, so edits to descriptions or retry limits can change the page without changing the fingerprint.
+
+### Inspect a live run
 
 | Question | Call |
 |---|---|

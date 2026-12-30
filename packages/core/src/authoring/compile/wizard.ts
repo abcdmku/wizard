@@ -137,7 +137,8 @@ export function compileWizard(wizard: AnyWizardDefinition, ctx: Ctx): CompiledWi
       for (const producer of need.steps) {
         const consumers = feeds[producer] ?? []
         feeds[producer] = consumers
-        if (!consumers.includes(consumer)) consumers.push(consumer)
+        // All aliases of this consumer are consecutive for each producer.
+        if (consumers.at(-1) !== consumer) consumers.push(consumer)
       }
     }
   }
