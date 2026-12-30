@@ -1,0 +1,308 @@
+/* What the admin cards hold: buttons, facts, schemas, a form and a table */
+.owd-admin .owd-button {
+  height: 32px;
+  padding-inline: 12px;
+  font-size: 13.5px;
+  letter-spacing: -0.005em;
+}
+.owd-admin .owd-button:disabled {
+  opacity: 0.4;
+}
+.owd .owd-button[data-main] {
+  border-color: transparent;
+  background: var(--owd-solid);
+  color: white;
+}
+.owd .owd-button[data-main]:hover:not(:disabled) {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--owd-solid) 85%, black);
+}
+.owd .owd-buttons {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.owd .owd-alert {
+  color: color-mix(in srgb, var(--owd-bad) 82%, var(--owd-ink));
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.owd .owd-alert:empty {
+  display: none;
+}
+.owd .owd-filters + .owd-alert:not(:empty) {
+  margin-bottom: 12px;
+}
+.owd .owd-question {
+  color: var(--owd-ink);
+  font-size: 13px;
+  text-wrap: pretty;
+}
+
+/* One thing in full */
+.owd .owd-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  max-height: calc(100dvh - var(--owd-top) - var(--owd-edge, 16px) - 16px);
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.owd .owd-detail > * {
+  flex: none;
+}
+.owd .owd-detail .owd-card-body {
+  display: grid;
+  gap: 14px;
+  padding: 14px 16px 18px;
+}
+.owd .owd-form .owd-card-body {
+  display: grid;
+  gap: 6px;
+  padding: 16px 16px 20px;
+}
+/* A card on its own scrolls inside its border. */
+.owd .owd-detail > .owd-card:only-child {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+.owd .owd-detail > .owd-card:only-child > .owd-card-body {
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+@container owd-admin (max-width: 860px) {
+  .owd .owd-detail {
+    max-height: none;
+  }
+}
+.owd .owd-detail .owd-facts {
+  margin-top: 0;
+  font-size: 13.5px;
+}
+.owd .owd-detail .owd-facts > div {
+  grid-template-columns: 92px minmax(0, 1fr);
+  min-height: 30px;
+  padding-block: 4.5px;
+}
+.owd .owd-codes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+}
+.owd .owd-codes code {
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: var(--owd-raised);
+}
+.owd .owd-path {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 7px 7px 14px;
+  border: 1px solid var(--owd-line);
+  border-radius: 9px;
+  background: var(--owd-panel);
+}
+.owd .owd-path code {
+  flex: 1;
+  color: var(--owd-ink);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+/* The new secret of a subscription */
+.owd .owd-secret {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+  padding: 14px 18px;
+  border: 1px solid var(--owd-line);
+  border-left: 3px solid var(--owd-wait);
+  border-radius: 8px;
+  background: var(--owd-panel);
+}
+.owd .owd-secret strong {
+  font-weight: 550;
+}
+.owd .owd-secret-value {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+}
+.owd .owd-secret code {
+  color: var(--owd-ink);
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+/* Schemas and answers */
+.owd .owd-detail section > h4 {
+  margin: 4px 0 6px;
+}
+.owd .owd-schema {
+  border: 1px solid var(--owd-line);
+  border-radius: 9px;
+}
+.owd .owd-schema > li + li {
+  border-top: 1px solid var(--owd-line);
+}
+.owd .owd-schema .owd-schema {
+  margin: 0 12px 12px;
+}
+.owd .owd-field {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(110px, 2fr) minmax(0, 3fr);
+  gap: 1px 14px;
+  padding: 8px 34px 8px 12px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.owd .owd-field > code {
+  color: var(--owd-ink);
+}
+.owd .owd-schema-type,
+.owd .owd-field > small {
+  color: var(--owd-muted);
+}
+.owd details > .owd-schema-type {
+  padding: 0 12px 12px;
+}
+.owd .owd-field > small {
+  grid-column: 2;
+}
+.owd summary.owd-field {
+  list-style: none;
+}
+.owd summary.owd-field::-webkit-details-marker {
+  display: none;
+}
+.owd summary.owd-field:hover {
+  background: color-mix(in srgb, var(--owd-ink) 4%, transparent);
+}
+.owd summary.owd-field > .owd-svg {
+  position: absolute;
+  top: 11px;
+  right: 11px;
+  width: 14px;
+  height: 14px;
+  color: var(--owd-muted);
+}
+.owd details[open] > summary.owd-field > .owd-svg {
+  rotate: 90deg;
+}
+
+/* The form */
+.owd .owd-form {
+  margin: 0;
+}
+.owd .owd-form :is(.owd-card-body > label, legend) {
+  color: var(--owd-ink);
+  font-size: 13.5px;
+  font-weight: 500;
+}
+.owd .owd-form .owd-card-body > :is(label:not(:first-child), fieldset) {
+  margin-top: 12px;
+}
+.owd .owd-form .owd-card-body > p {
+  color: var(--owd-muted);
+  font-size: 13px;
+}
+.owd .owd-form .owd-card-body > input {
+  width: 100%;
+  height: 36px;
+  padding: 0 11px;
+  border: 1px solid var(--owd-line);
+  border-radius: var(--owd-radius);
+  color: var(--owd-ink);
+}
+.owd .owd-form .owd-card-body > input:is(:hover, :focus-visible) {
+  border-color: var(--owd-line-strong);
+}
+.owd .owd-form input::placeholder {
+  color: var(--owd-muted);
+  opacity: 1;
+}
+.owd .owd-form legend {
+  margin-bottom: 4px;
+}
+.owd.owd-admin input[type="checkbox"] {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  accent-color: var(--owd-solid);
+}
+.owd .owd-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 32px;
+  cursor: pointer;
+}
+.owd .owd-check code {
+  color: var(--owd-ink);
+}
+
+/* The deliveries of a subscription */
+.owd .owd-deliveries > header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.owd .owd-deliveries > header h3 {
+  margin-right: auto;
+  font-size: 18px;
+  font-weight: 580;
+  letter-spacing: -0.03em;
+}
+.owd .owd-deliveries > .owd-alert:not(:empty) {
+  margin-bottom: 10px;
+}
+.owd .owd-tail {
+  margin-top: 10px;
+  color: var(--owd-muted);
+  font-size: 13px;
+}
+.owd .owd-table {
+  overflow-x: auto;
+  border: 1px solid var(--owd-line);
+  border-radius: 12px;
+}
+.owd .owd-table table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+  white-space: nowrap;
+}
+.owd .owd-table th {
+  height: 40px;
+  background: var(--owd-panel);
+  color: var(--owd-ink);
+  font-size: 13px;
+  font-weight: 550;
+}
+.owd .owd-table td {
+  height: 52px;
+  border-top: 1px solid var(--owd-line);
+  font-variant-numeric: tabular-nums;
+}
+.owd .owd-table :is(th, td) {
+  padding-inline: 16px 4px;
+}
+.owd .owd-table :is(th, td):last-child {
+  padding-inline: 4px 16px;
+  text-align: right;
+}
+.owd .owd-table td:nth-child(3) {
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.owd .owd-table .owd-button {
+  height: 28px;
+}

@@ -1,15 +1,25 @@
-import { defineConfig } from 'tsdown'
+import { defineConfig, type UserConfig } from 'tsdown'
 
-// `scripts/build-css.mjs` writes `dist/style.css` afterwards.
-export default defineConfig({
-  entry: ['src/index.ts'],
+const shared: UserConfig = {
   format: ['esm', 'cjs'],
   platform: 'neutral',
   target: 'es2022',
   dts: true,
   sourcemap: true,
   minify: false,
-  clean: true,
   treeshake: true,
-  external: ['react', 'react-dom', 'react/jsx-runtime', /^@openwizard\/core(\/.*)?$/],
-})
+  external: [
+    'react',
+    'react-dom',
+    'react/jsx-runtime',
+    /^@openwizard\/core(\/.*)?$/,
+    '@openwizard/http',
+  ],
+}
+
+// One build per entry, so each emitted declaration file is complete and the API snapshots can
+// guard it. `scripts/build-css.mjs` writes `dist/style.css` for both entries afterwards.
+export default defineConfig([
+  { ...shared, entry: { index: 'src/index.ts' }, clean: true },
+  { ...shared, entry: { admin: 'src/admin/index.ts' }, clean: false },
+])

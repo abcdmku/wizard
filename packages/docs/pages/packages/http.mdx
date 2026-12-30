@@ -82,7 +82,7 @@ await subscriptions.work()
 ```
 
 - `events` maps each public event name to a schema. Nothing else can be published.
-- Tenants manage their subscriptions under `/subscriptions/<id>`.
+- Tenants manage their subscriptions under `/subscriptions/<id>`, or in the [admin screens](/packages/admin).
 - `publish` queues one delivery for each matching subscription. `work()` sends the queued deliveries, signed. Call it from a worker or a timer.
 - A delivery is tried 8 times by default. Change that with `delivery`.
 

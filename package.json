@@ -150,6 +150,17 @@
       ]
     },
     {
+      "name": "@openwizard/devtools/admin",
+      "path": "packages/devtools/dist/admin.js",
+      "limit": "10 kB",
+      "brotli": true,
+      "ignore": [
+        "react",
+        "react/jsx-runtime",
+        "@openwizard/http"
+      ]
+    },
+    {
       "name": "@openwizard/opentelemetry",
       "path": "packages/opentelemetry/dist/index.js",
       "limit": "5 kB",

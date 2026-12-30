@@ -4,7 +4,18 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 
 const root = new URL('../', import.meta.url)
 /** In cascade order: the variables and shared rules come before the parts. */
-const SHEETS = ['theme', 'controls', 'map', 'step', 'events', 'timeline', 'panel', 'menu']
+const SHEETS = [
+  'theme',
+  'controls',
+  'map',
+  'step',
+  'events',
+  'timeline',
+  'panel',
+  'menu',
+  'admin',
+  'admin-parts',
+]
 
 const css = SHEETS.map((name) =>
   readFileSync(new URL(`src/styles/${name}.css`, root), 'utf8'),

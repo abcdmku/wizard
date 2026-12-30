@@ -1,0 +1,400 @@
+/* The admin screens: a page of cards. The page scrolls, unless the app gives the element a height.
+   As on any page here, the ground is darker than the panels on it when the theme is dark. */
+:where(.owd-admin) {
+  --owd-bg: light-dark(#ffffff, #06090e);
+  --owd-panel: light-dark(#f6f8fb, #0e121b);
+  --owd-solid: #214fff;
+  --owd-tint: color-mix(in srgb, var(--owd-run) 9%, var(--owd-bg));
+  /* How far the header and the details stay from the top, for an app with a bar of its own. */
+  --owd-top: 0px;
+}
+.owd.owd-admin {
+  --owd-gutter: 32px;
+  overflow: visible;
+  background: var(--owd-bg);
+  font-size: 14px;
+  line-height: 1.5;
+  container: owd-admin / inline-size;
+}
+.owd.owd-admin
+  :where(
+    h2,
+    fieldset,
+    legend,
+    label,
+    table,
+    thead,
+    tbody,
+    tr,
+    th,
+    td,
+    article,
+    nav,
+    small,
+    footer
+  ) {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+.owd-admin code {
+  font-size: 12.5px;
+}
+
+/* The header: whose API this is, and its three screens */
+.owd .owd-topbar {
+  position: sticky;
+  top: var(--owd-top);
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  height: 56px;
+  padding-inline: max(var(--owd-gutter), calc(50% - 640px + var(--owd-gutter)));
+  border-bottom: 1px solid var(--owd-line);
+  background: var(--owd-bg);
+}
+.owd .owd-brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.owd .owd-brand .owd-mark {
+  width: 20px;
+  height: 20px;
+}
+.owd .owd-brand strong {
+  overflow: hidden;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.owd .owd-topbar nav {
+  display: flex;
+  flex: none;
+  gap: 4px;
+  margin-right: auto;
+}
+.owd .owd-tab {
+  padding: 5px 10px;
+  border-radius: var(--owd-radius);
+  color: var(--owd-muted);
+}
+.owd .owd-tab:hover {
+  color: var(--owd-ink);
+}
+.owd .owd-tab[aria-current] {
+  background: var(--owd-tint);
+  color: var(--owd-run);
+}
+.owd .owd-topbar-end {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* One screen */
+.owd .owd-screen {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 40px var(--owd-gutter) 72px;
+}
+.owd .owd-screen-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px 24px;
+  margin-bottom: 26px;
+}
+.owd .owd-screen h2 {
+  color: var(--owd-ink);
+  font-size: 34px;
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  line-height: 1.15;
+}
+.owd .owd-screen-head p {
+  max-width: 44em;
+  margin-top: 8px;
+  color: var(--owd-muted);
+  font-size: 16px;
+}
+.owd .owd-filters {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 34px;
+  margin-bottom: 16px;
+}
+.owd-admin .owd-find {
+  flex: 0 1 260px;
+  gap: 8px;
+  height: 34px;
+  padding-inline: 10px;
+  border: 1px solid var(--owd-line);
+  border-radius: var(--owd-radius);
+}
+.owd-admin .owd-find:focus-within {
+  border-color: var(--owd-line-strong);
+}
+.owd .owd-pills {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.owd .owd-pills button {
+  flex: none;
+  height: 28px;
+  padding-inline: 11px;
+  border: 1px solid var(--owd-line);
+  border-radius: 99px;
+  color: var(--owd-muted);
+  font-size: 13px;
+}
+.owd .owd-pills button:hover {
+  border-color: var(--owd-line-strong);
+  color: var(--owd-ink);
+}
+.owd .owd-pills button[aria-pressed="true"] {
+  border-color: var(--owd-solid);
+  background: var(--owd-solid);
+  color: white;
+}
+.owd .owd-total {
+  flex: none;
+  margin-left: auto;
+  color: var(--owd-muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.owd :is(.owd-select, .owd-topbar-end select) {
+  field-sizing: content;
+  height: 34px;
+  padding: 0 28px 0 11px;
+  border: 1px solid var(--owd-line);
+  border-radius: var(--owd-radius);
+  appearance: none;
+  background:
+    linear-gradient(45deg, transparent 50%, currentColor 50%) right 15px center / 4px 4px no-repeat,
+    linear-gradient(-45deg, transparent 50%, currentColor 50%) right 11px center / 4px 4px no-repeat;
+  color: var(--owd-text);
+  text-overflow: ellipsis;
+}
+.owd :is(.owd-select, .owd-topbar-end select):hover {
+  border-color: var(--owd-line-strong);
+  color: var(--owd-ink);
+}
+
+/* A list beside what is selected in it, which stays in view while the list scrolls */
+.owd .owd-split {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 20px;
+  align-items: start;
+}
+.owd .owd-split-list > section + section {
+  margin-top: 26px;
+}
+.owd .owd-split-list > section > h3 {
+  margin-bottom: 8px;
+  padding-inline: 18px;
+}
+.owd .owd-topbar ~ .owd-screen {
+  --owd-edge: 72px;
+}
+.owd .owd-split:not([data-view="both"]) > .owd-split-detail {
+  position: sticky;
+  top: calc(var(--owd-top) + var(--owd-edge, 16px));
+}
+.owd .owd-back {
+  display: none;
+  align-items: center;
+  gap: 4px;
+  min-height: 40px;
+  margin-bottom: 4px;
+  color: var(--owd-muted);
+}
+.owd .owd-back .owd-svg {
+  width: 14px;
+  height: 14px;
+  rotate: 180deg;
+}
+.owd .owd-back:hover {
+  color: var(--owd-ink);
+}
+
+/* Cards and lists */
+.owd .owd-card,
+.owd :not(.owd-card-body) > .owd-list {
+  overflow: hidden;
+  border: 1px solid var(--owd-line);
+  border-radius: 12px;
+}
+.owd .owd-card > header {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 48px;
+  padding: 7px 10px 7px 16px;
+  border-bottom: 1px solid var(--owd-line);
+}
+.owd .owd-card > header > :last-child:not(h3) {
+  margin-left: auto;
+}
+.owd .owd-screen :is(h3, h4) {
+  color: var(--owd-ink);
+  font-size: 14.5px;
+  font-weight: 550;
+  letter-spacing: -0.01em;
+}
+.owd .owd-screen h4 {
+  font-size: 13px;
+  letter-spacing: normal;
+}
+.owd .owd-card > header h3 {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.owd .owd-card > footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 58px;
+  padding: 9px 16px;
+  border-top: 1px solid var(--owd-line);
+}
+.owd .owd-list > li + li {
+  border-top: 1px solid var(--owd-line);
+}
+.owd .owd-item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 64px;
+  padding: 10px 18px;
+  text-align: left;
+}
+.owd :is(button:not([aria-current="true"]), label).owd-item:hover {
+  background: color-mix(in srgb, var(--owd-ink) 4%, transparent);
+}
+.owd .owd-item[aria-current="true"] {
+  background: var(--owd-tint);
+  box-shadow: inset 3px 0 var(--owd-run);
+}
+.owd label.owd-item {
+  cursor: pointer;
+}
+.owd .owd-item > .owd-lines {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.owd .owd-lines > * {
+  display: block;
+  overflow: hidden;
+  color: var(--owd-ink);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.owd .owd-lines strong {
+  letter-spacing: -0.006em;
+}
+.owd .owd-lines small,
+.owd .owd-item > :is(small, code) {
+  color: var(--owd-muted);
+  font-size: 13px;
+}
+.owd .owd-item > :is(small, code) {
+  flex: 0 1 auto;
+  max-width: 45%;
+  font-size: 12.5px;
+  overflow-wrap: anywhere;
+  text-align: right;
+}
+.owd .owd-item > .owd-svg {
+  color: var(--owd-tone, var(--owd-muted));
+}
+.owd-admin .owd-chip {
+  min-width: 0;
+}
+.owd .owd-empty {
+  padding: 26px 18px;
+  color: var(--owd-muted);
+  text-align: center;
+}
+
+/* When it is narrow, the list gives way to what the reader picked. */
+@container owd-admin (max-width: 860px) {
+  .owd .owd-topbar,
+  .owd .owd-screen {
+    --owd-gutter: 16px;
+  }
+  .owd .owd-topbar {
+    gap: 14px;
+  }
+  .owd .owd-screen {
+    padding-top: 28px;
+  }
+  .owd .owd-screen h2 {
+    font-size: 28px;
+  }
+  .owd .owd-filters {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .owd-admin .owd-find {
+    flex: 1 0 100%;
+    height: 42px;
+  }
+  .owd-admin .owd-find input {
+    font-size: 16px;
+  }
+  .owd .owd-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .owd .owd-split:not([data-view="both"]) > .owd-split-detail {
+    position: static;
+  }
+  .owd [data-view="list"] > .owd-split-detail,
+  .owd [data-view="detail"] > .owd-split-list {
+    display: none;
+  }
+  .owd [data-view="list"] .owd-item[aria-current="true"] {
+    background: none;
+    box-shadow: none;
+  }
+  .owd .owd-back {
+    display: flex;
+  }
+}
+@container owd-admin (max-width: 560px) {
+  .owd .owd-topbar {
+    flex-wrap: wrap;
+    gap: 0 12px;
+    height: auto;
+    padding-block: 10px 8px;
+  }
+  .owd .owd-topbar .owd-brand {
+    flex: 1 1 0;
+  }
+  .owd .owd-topbar nav {
+    order: 1;
+    flex: 1 0 100%;
+    margin: 6px 0 0 -10px;
+  }
+  .owd .owd-card > footer {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
