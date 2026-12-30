@@ -1,205 +1,114 @@
-/**
- * `<Devtools>` — the dockable panel: Graph / Events / Inspector / Timeline tabs over one source,
- * docked at the bottom or on the right, resizable, toggled by a button or `ctrl+shift+d`.
- * The event buffer and the replay window live in the shell, so nothing is lost while the panel
- * is closed or another tab is showing.
- */
+/** `<Devtools>`: a docked panel that says where a run is and why it is stuck. */
 
-import { inspect, type Manifest } from '@openwizard/core/inspect'
-import { type ReactElement, useCallback, useMemo, useState } from 'react'
-import { useBufferedEvents, useEventBuffer } from '../events/event-buffer'
-import { useSourceOverlay, useSourceSnapshot } from '../hooks/use-source'
-import { type ReplayState, useReplayWindow } from '../timeline/replay-window'
+import type { ReactElement, ReactNode } from 'react'
+import { useCallback, useState } from 'react'
+import { useEventBuffer } from '../events/event-buffer'
+import { useSettings } from '../settings/use-settings'
+import type { DevtoolsView } from '../settings/view'
+import { useReplayWindow } from '../timeline/replay-window'
 import {
   type DevtoolsSource,
-  type DevtoolsTheme,
   type GraphInput,
   type GraphSelection,
-  isProjectedState,
   isRunSource,
+  type MirrorSource,
+  type RunSource,
 } from '../types'
-import { EventsTab, GraphTab, InspectorTab, type Shared, TimelineTab } from './tabs'
+import type { RenderValue } from '../values/context'
+import type { Redact } from '../values/redact'
+import { Closed } from './Closed'
+import { MirrorPanel, RunPanel } from './Panel'
 import { useHotkey } from './use-hotkey'
-import { type DockPosition, useResize } from './use-resize'
+
+/** What the panel shows when it asks for `actions`. @public */
+export interface DevtoolsFocus {
+  /** Status of the run, such as `'halted'`. `undefined` until a mirror receives a state. */
+  readonly status: string | undefined
+  /** The step in the step pane. */
+  readonly step: GraphSelection | null
+  /** The timeline shows an earlier moment. */
+  readonly isPast: boolean
+}
 
 /**
- * `<Devtools>` props: the `source` (a `Run` or a `Mirror`), the graph (`wizard` / `graph`; a
- * run source brings its own wizard), `theme`, `defaultOpen`, dock `position` and `defaultSize`
- * (px), the toggle `hotkey` (default `ctrl+shift+d`, `false` to disable), `context` (the input
- * `wizard.create` received) for a full-range timeline, `maxEvents` for the event buffer.
+ * `<Devtools>` props. `source` is a `Run` or a `Mirror`. A mirror also needs `wizard` or `graph`,
+ * and a run brings its own.
  * @public
  */
 export interface DevtoolsProps extends GraphInput {
   readonly source: DevtoolsSource
-  readonly theme?: DevtoolsTheme
-  readonly defaultOpen?: boolean
-  readonly position?: DockPosition
-  readonly defaultSize?: number
-  readonly hotkey?: string | false
+  /**
+   * The input `wizard.create` received. With it the timeline reaches the first event of a run that
+   * started before the panel mounted.
+   */
   readonly context?: unknown
-  readonly maxEvents?: number
+  /** Replaces the name of the wizard. */
   readonly title?: string
+  /** How many events the panel keeps. */
+  readonly maxEvents?: number
+  /** Opens and closes the panel (`ctrl+shift+d`), or `false` for none. */
+  readonly hotkey?: string | false
+  /** Settings the app holds. A reader can only change the others. */
+  readonly view?: Partial<DevtoolsView>
+  /** What the other settings start as. */
+  readonly defaultView?: Partial<DevtoolsView>
+  /** Receives all settings after each change. */
+  readonly onViewChange?: (view: DevtoolsView) => void
+  /** Where `localStorage` remembers the settings, or `false` to forget them. */
+  readonly storageKey?: string | false
+  /** Buttons of the app, such as Retry. They sit at the end of the header. */
+  readonly actions?: (focus: DevtoolsFocus) => ReactNode
+  /** Draws inputs and outputs. Return `undefined` to keep the JSON view. */
+  readonly renderValue?: RenderValue
+  /** Hides values everywhere in the panel, also in sentences and copied text. */
+  readonly redact?: Redact
 }
 
-type Tab = 'graph' | 'events' | 'inspector' | 'timeline'
-const TABS: ReadonlyArray<readonly [Tab, string]> = [
-  ['graph', 'Graph'],
-  ['events', 'Events'],
-  ['inspector', 'Inspector'],
-  ['timeline', 'Timeline'],
-]
-
 /**
- * The composite devtools panel: the wizard graph with the live overlay (and the time-travelled
- * state while the timeline scrubs), the event log, the step inspector and the timeline, in a
- * dockable, resizable panel. Works over a `Mirror` too (graph + inspector from the projected
- * state; the events and the timeline need a run and say so).
+ * A panel over a running app. The top says where the run is and why. Below it are the timeline,
+ * the map, the step in question and the events. Closed, it is a small button with the same
+ * sentence. Over a `Mirror` it shows the projected state, without the timeline and events.
  * @public
  */
 export function Devtools(props: DevtoolsProps): ReactElement {
   const { source } = props
-  const run = isRunSource(source) ? source : undefined
-  const [open, setOpen] = useState(props.defaultOpen ?? false)
-  const [tab, setTab] = useState<Tab>('graph')
-  const [position, setPosition] = useState<DockPosition>(props.position ?? 'bottom')
-  const toggle = useCallback(() => setOpen((v) => !v), [])
-  useHotkey(props.hotkey ?? 'ctrl+shift+d', toggle)
-  const { size, onHandlePointerDown } = useResize(
-    position,
-    props.defaultSize ?? (position === 'bottom' ? 360 : 520),
+  return isRunSource(source) ? (
+    <RunDevtools {...props} run={source} />
+  ) : (
+    <MirrorDevtools {...props} mirror={source} />
   )
+}
 
-  const graph: Manifest | undefined = useMemo(() => {
-    if (props.graph !== undefined) return props.graph
-    const wizard = props.wizard ?? run?.wizard
-    return wizard === undefined ? undefined : inspect(wizard)
-  }, [props.graph, props.wizard, run])
-
-  // Buffers live here so closing the panel / switching tabs loses nothing.
+/** Records the run from the moment it mounts, so closing the panel loses nothing. */
+function RunDevtools({ run, ...props }: DevtoolsProps & { readonly run: RunSource }) {
+  const { toggle, ...panel } = usePanel(props)
   const buffer = useEventBuffer(run, props.maxEvents)
-  const events = useBufferedEvents(buffer)
-  const window = useReplayWindow(run, { context: props.context })
-
-  const [selection, setSelection] = useState<GraphSelection | null>(null)
-  const [selectedSeq, setSelectedSeq] = useState<number | null>(null)
-  const [travel, setTravel] = useState<ReplayState | null>(null)
-  const live = useSourceOverlay(source)
-  const shared: Shared = {
-    source,
-    graph,
-    selection,
-    setSelection,
-    selectedSeq,
-    setSelectedSeq,
-    travel,
-    setTravel,
-    live,
-  }
-
-  const theme = props.theme ?? 'system'
-  const themeAttr = theme === 'system' ? undefined : theme
-  if (!open) {
-    return (
-      <div className="owd owd-devtools" data-theme={themeAttr}>
-        <button
-          type="button"
-          className="owd-fab"
-          onClick={toggle}
-          title="OpenWizard devtools (ctrl+shift+d)"
-        >
-          <span className="owd-fab-dot" data-status={statusOf(source)} />
-          {props.title ?? 'OpenWizard'}
-        </button>
-      </div>
-    )
-  }
-  return (
-    <div className="owd owd-devtools" data-theme={themeAttr} data-position={position}>
-      <div className="owd-panel" style={position === 'bottom' ? { height: size } : { width: size }}>
-        <div className="owd-resize-handle" onPointerDown={onHandlePointerDown} aria-hidden="true" />
-        <div className="owd-panel-bar">
-          <span className="owd-title">{props.title ?? 'OpenWizard'}</span>
-          <nav className="owd-tabs" aria-label="devtools tabs">
-            {TABS.map(([id, label]) => (
-              <button
-                type="button"
-                key={id}
-                className="owd-tab"
-                data-active={tab === id ? 'true' : undefined}
-                onClick={() => setTab(id)}
-                aria-pressed={tab === id}
-              >
-                {label}
-                {id === 'events' && events.length > 0 && (
-                  <span className="owd-count">{events.length}</span>
-                )}
-                {id === 'timeline' && travel !== null && (
-                  <span className="owd-count owd-count-warn">⏪</span>
-                )}
-              </button>
-            ))}
-          </nav>
-          <SourceMeta source={source} />
-          <button
-            type="button"
-            className="owd-btn owd-btn-icon"
-            onClick={() => setPosition(position === 'bottom' ? 'right' : 'bottom')}
-            title="dock right / bottom"
-          >
-            {position === 'bottom' ? '▕' : '▁'}
-          </button>
-          <button
-            type="button"
-            className="owd-btn owd-btn-icon"
-            onClick={toggle}
-            title="close (ctrl+shift+d)"
-            aria-label="close devtools"
-          >
-            ×
-          </button>
-        </div>
-        <div className="owd-panel-body">
-          <div className="owd-tab-pane" hidden={tab !== 'graph'}>
-            <GraphTab shared={shared} />
-          </div>
-          <div className="owd-tab-pane" hidden={tab !== 'events'}>
-            <EventsTab shared={shared} events={run === undefined ? undefined : events} />
-          </div>
-          <div className="owd-tab-pane" hidden={tab !== 'inspector'}>
-            <InspectorTab shared={shared} />
-          </div>
-          <div className="owd-tab-pane" hidden={tab !== 'timeline'}>
-            <TimelineTab shared={shared} store={window} context={props.context} />
-          </div>
-        </div>
-      </div>
-    </div>
-  )
+  const store = useReplayWindow(run, {
+    context: props.context,
+    ...(props.maxEvents === undefined ? {} : { maxEvents: props.maxEvents }),
+  })
+  const graph = { ...props, ...((props.graph ?? props.wizard) ? {} : { wizard: run.wizard }) }
+  if (!panel.settings.view.open) return <Closed {...graph} {...panel} onOpen={toggle} />
+  return <RunPanel {...graph} {...panel} run={run} buffer={buffer} store={store} onClose={toggle} />
 }
 
-/** Status / seq / instance of the source, live. */
-function SourceMeta({ source }: { readonly source: DevtoolsSource }): ReactElement {
-  const snapshot = useSourceSnapshot(source)
-  if (isRunSource(source)) {
-    const state = source.getState()
-    return (
-      <span className="owd-panel-meta owd-mono">
-        <span className="owd-status-dot" data-status={state.status} /> {state.status} · seq{' '}
-        {state.seq} · {source.id}
-      </span>
-    )
-  }
-  const projected = isProjectedState(snapshot) ? snapshot : undefined
-  return (
-    <span className="owd-panel-meta owd-mono">
-      mirror · {projected?.status ?? (source.connected ? 'connected' : 'no frame')} · seq{' '}
-      {source.seq ?? '—'} · {source.instanceId ?? '—'}
-    </span>
-  )
+function MirrorDevtools({ mirror, ...props }: DevtoolsProps & { readonly mirror: MirrorSource }) {
+  const { toggle, ...panel } = usePanel(props)
+  if (!panel.settings.view.open) return <Closed {...props} {...panel} onOpen={toggle} />
+  return <MirrorPanel {...props} {...panel} mirror={mirror} onClose={toggle} />
 }
 
-function statusOf(source: DevtoolsSource): string {
-  if (isRunSource(source)) return source.getState().status
-  const projected = source.getSnapshot()
-  return isProjectedState(projected) ? projected.status : 'idle'
+function usePanel(props: DevtoolsProps) {
+  const { hotkey = 'ctrl+shift+d' } = props
+  const settings = useSettings(props)
+  /** The reader just opened or closed the panel, so the keyboard moves with it. */
+  const [takesFocus, setTakesFocus] = useState(false)
+  const { change } = settings
+  const { open } = settings.view
+  const toggle = useCallback(() => {
+    setTakesFocus(true)
+    change({ open: !open })
+  }, [change, open])
+  useHotkey(hotkey, toggle)
+  return { settings, toggle, takesFocus }
 }

@@ -1,0 +1,144 @@
+/* The View menu */
+.owd .owd-menu {
+  position: relative;
+}
+.owd .owd-menu > summary {
+  list-style: none;
+  user-select: none;
+}
+.owd .owd-menu > summary::-webkit-details-marker {
+  display: none;
+}
+.owd .owd-menu[open] > summary {
+  background: var(--owd-raised);
+  color: var(--owd-ink);
+}
+.owd .owd-menu-box {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 5;
+  width: 292px;
+  max-height: calc(var(--owd-room, 100dvh) - 60px);
+  padding: 5px;
+  overflow-y: auto;
+  border: 1px solid var(--owd-line-strong);
+  border-radius: 11px;
+  background: var(--owd-bg);
+  box-shadow: 0 18px 44px -14px rgb(0 0 0 / 0.42);
+  scrollbar-width: thin;
+}
+.owd .owd-menu-box hr {
+  height: 1px;
+  margin: 5px 3px;
+  border: 0;
+  background: var(--owd-line);
+}
+.owd .owd-menu-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px;
+  height: 30px;
+  padding: 0 4px 0 7px;
+  border-radius: 6px;
+  color: var(--owd-ink);
+}
+.owd label.owd-menu-row,
+.owd .owd-menu-row label {
+  cursor: pointer;
+}
+.owd label.owd-menu-row:hover {
+  background: var(--owd-raised);
+}
+.owd div.owd-menu-row > label {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+}
+.owd .owd-menu-row .owd-icon {
+  width: 24px;
+  height: 24px;
+}
+.owd input[type="checkbox"]:not([role]) {
+  width: 14px;
+  height: 14px;
+  accent-color: var(--owd-ink);
+}
+.owd input[role="switch"] {
+  position: relative;
+  flex: none;
+  width: 28px;
+  height: 16px;
+  margin-right: 3px;
+  border-radius: 99px;
+  appearance: none;
+  background: var(--owd-line-strong);
+  cursor: pointer;
+}
+.owd input[role="switch"]::after {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 99px;
+  background: var(--owd-bg);
+  content: "";
+}
+.owd input[role="switch"]:checked {
+  background: var(--owd-ink);
+}
+.owd input[role="switch"]:checked::after {
+  translate: 12px;
+}
+.owd input[role="switch"]:focus-visible {
+  outline-offset: 2px;
+}
+.owd .owd-choice {
+  display: flex;
+  padding: 2px;
+  border-radius: 7px;
+  background: var(--owd-raised);
+}
+.owd .owd-choice label {
+  position: relative;
+  padding: 1px 8px;
+  border-radius: 5px;
+  color: var(--owd-muted);
+  font-size: 12.5px;
+}
+.owd .owd-choice label:hover {
+  color: var(--owd-ink);
+}
+.owd .owd-choice label:has(:checked) {
+  background: var(--owd-bg);
+  box-shadow: 0 0 0 1px var(--owd-line);
+  color: var(--owd-ink);
+}
+.owd .owd-choice label:has(:focus-visible) {
+  outline: 2px solid var(--owd-run);
+}
+.owd .owd-choice input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.owd .owd-reset {
+  display: block;
+  width: 100%;
+  height: 32px;
+  margin-top: 5px;
+  padding: 0 7px;
+  border-top: 1px solid var(--owd-line);
+  color: var(--owd-muted);
+  text-align: left;
+}
+.owd .owd-reset:hover:not(:disabled) {
+  color: var(--owd-ink);
+}
+.owd .owd-reset:disabled {
+  opacity: 0.5;
+}

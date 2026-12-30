@@ -1,0 +1,176 @@
+/* Buttons, find boxes, scrolling areas and edges, shared by every part */
+.owd .owd-svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.4;
+}
+.owd .owd-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--owd-radius);
+  color: var(--owd-muted);
+}
+.owd .owd-icon:hover:not(:disabled) {
+  background: var(--owd-raised);
+  color: var(--owd-ink);
+}
+.owd .owd-icon[aria-pressed="true"] {
+  color: var(--owd-ink);
+}
+.owd .owd-icon:disabled:not([aria-pressed="true"]) {
+  opacity: 0.4;
+}
+
+/* Buttons of the app inherit the look through the header. */
+.owd .owd-button,
+.owd .owd-actions > button:not(.owd-icon) {
+  flex: none;
+  height: 28px;
+  padding: 0 11px;
+  border: 1px solid var(--owd-line);
+  border-radius: var(--owd-radius);
+  background: var(--owd-bg);
+  color: var(--owd-ink);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.owd .owd-button:hover:not(:disabled),
+.owd .owd-actions > button:not(.owd-icon):hover:not(:disabled) {
+  border-color: var(--owd-line-strong);
+  background: var(--owd-raised);
+}
+.owd .owd-actions > button:not(.owd-icon):disabled {
+  color: var(--owd-muted);
+}
+
+.owd .owd-tools {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  height: 38px;
+  padding: 0 6px 0 12px;
+  border-bottom: 1px solid var(--owd-line);
+}
+.owd .owd-find {
+  display: flex;
+  flex: 1 0 96px;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  height: 100%;
+  color: var(--owd-muted);
+}
+.owd .owd-find .owd-svg {
+  width: 14px;
+  height: 14px;
+}
+.owd .owd-find input {
+  flex: 1 1 0;
+  height: 100%;
+  appearance: none;
+  color: var(--owd-ink);
+  outline: none;
+}
+.owd .owd-find:focus-within .owd-svg {
+  color: var(--owd-ink);
+}
+.owd .owd-find input::placeholder {
+  color: var(--owd-muted);
+  opacity: 1;
+}
+.owd .owd-find input::-webkit-search-cancel-button {
+  display: none;
+}
+.owd .owd-count {
+  min-width: 56px;
+  padding-right: 6px;
+  color: var(--owd-muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.owd .owd-tools select {
+  flex: 0 1 auto;
+  max-width: 132px;
+  field-sizing: content;
+  height: 26px;
+  padding: 0 20px 0 7px;
+  border-radius: var(--owd-radius);
+  appearance: none;
+  background:
+    linear-gradient(45deg, transparent 50%, currentColor 50%) right 11px center / 4px 4px no-repeat,
+    linear-gradient(-45deg, transparent 50%, currentColor 50%) right 7px center / 4px 4px no-repeat;
+  color: var(--owd-muted);
+  font-size: 12.5px;
+  text-overflow: ellipsis;
+}
+.owd .owd-tools select:hover {
+  background-color: var(--owd-raised);
+  color: var(--owd-ink);
+}
+.owd .owd-tools select[data-set] {
+  color: var(--owd-ink);
+}
+.owd option {
+  background: var(--owd-bg);
+  color: var(--owd-ink);
+}
+
+.owd .owd-scroll {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-color: var(--owd-line-strong) transparent;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+}
+.owd .owd-hint {
+  padding: 10px 12px;
+  color: var(--owd-muted);
+  font-size: 12.5px;
+}
+
+.owd .owd-splitter {
+  position: relative;
+  z-index: 2;
+  flex: none;
+  background: var(--owd-line);
+  touch-action: none;
+}
+.owd .owd-splitter[data-axis="x"] {
+  width: 1px;
+  cursor: col-resize;
+}
+.owd .owd-splitter[data-axis="y"] {
+  height: 1px;
+  cursor: row-resize;
+}
+/* A wider area to grab, and the line itself in ink while it is in use */
+.owd .owd-splitter::before {
+  position: absolute;
+  content: "";
+}
+.owd .owd-splitter[data-axis="x"]::before {
+  inset: 0 -4px;
+}
+.owd .owd-splitter[data-axis="y"]::before {
+  inset: -4px 0;
+}
+.owd .owd-splitter:is(:hover, :active, :focus-visible) {
+  background: var(--owd-muted);
+  outline: none;
+}
+.owd .owd-splitter:focus-visible {
+  background: var(--owd-run);
+}

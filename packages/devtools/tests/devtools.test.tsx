@@ -1,125 +1,199 @@
-/**
- * `<Devtools>` end to end over a run and over a Mirror: the hotkey toggles the panel, the
- * graph tab draws the source's flow with the live overlay, the inspector shows the record +
- * `explain()` (run) or the projected facts + a note (Mirror), the events / timeline tabs are
- * live for a run and say why not for a Mirror.
- */
+/** The panel over a run and over a mirror: the answer, the reason behind it, and the way back. */
 import { inspect } from '@openwizard/core/inspect'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
-import { Devtools } from '../src/devtools/Devtools'
-import { StepInspector } from '../src/inspector/StepInspector'
+import { Devtools, type DevtoolsFocus } from '../src'
 import { context, makeMirror, makeRun, pipeline, runToWait, settle } from './fixture'
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  localStorage.clear()
+})
 
-const tab = (name: string) => screen.getByRole('button', { name: new RegExp(`^${name}`) })
-const cardOf = (root: ParentNode, id: string) =>
-  [...root.querySelectorAll<HTMLElement>('.owd-node-card')].find(
-    (c) => c.querySelector('.owd-node-id')?.textContent === id,
-  )
-const fact = (root: ParentNode, key: string) =>
-  [...root.querySelectorAll<HTMLElement>('.owd-kv')]
-    .find((kv) => kv.querySelector('.owd-kv-key')?.textContent === key)
-    ?.querySelector('.owd-kv-value')?.textContent
+const open = { defaultView: { open: true } } as const
+const answer = () => screen.getByRole('status').textContent
+const row = (title: string) =>
+  screen.getByRole('treeitem', { name: (name) => name === title || name.startsWith(`${title} `) })
+const says = (title: string) => row(title).textContent?.trim()
+const pane = (name: 'Map' | 'Step' | 'Events') => screen.getByRole('region', { name })
+const step = () => pane('Step').textContent
+const slider = () => screen.getByRole<HTMLInputElement>('slider', { name: 'Timeline' })
+const event = (name: RegExp) => within(pane('Events')).getByRole('button', { name })
+const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }))
 
 describe('<Devtools source={run}>', () => {
-  it('toggles with ctrl+shift+d, overlays the live state on the graph and inspects a clicked step with explain()', async () => {
-    const { run } = makeRun(async () => {
-      throw new Error('boom')
-    })
-    await runToWait(run) // ingest failed once and waits for its retry (the test scheduler never advances)
-    const { container } = render(<Devtools source={run} context={context} />)
-    expect(container.querySelector('.owd-panel')).toBeNull()
-    fireEvent.keyDown(document, { key: 'd', ctrlKey: true, shiftKey: true })
-    await waitFor(() => expect(container.querySelector('.owd-panel')).not.toBeNull())
-
-    // Graph tab: the run's own flow, with the live overlay (form done, ingest active + retrying).
-    await waitFor(() => expect(cardOf(container, 'ingest')?.dataset.status).toBe('active'))
-    expect(cardOf(container, 'form')?.dataset.status).toBe('done')
-    expect(
-      cardOf(container, 'ingest')?.querySelector('.owd-status-dot')?.getAttribute('data-phase'),
-    ).toBe('retrying')
-
-    // Click a card → the inspector shows its record and why it is where it is.
-    const ingest = cardOf(container, 'ingest')
-    if (ingest === undefined) throw new Error('no card')
-    fireEvent.click(ingest)
-    fireEvent.click(tab('Inspector'))
-    await waitFor(() =>
-      expect(container.querySelector('.owd-inspector-title')?.textContent).toBe('ingest'),
-    )
-    expect(fact(container, 'attempt')).toBe('1')
-    expect(fact(container, 'retryAt')).toBeDefined()
-    expect([...container.querySelectorAll('.owd-chip-reason')].map((c) => c.textContent)).toContain(
-      'retrying',
-    )
-    expect(fact(container, 'kind')).toBe('step')
-
-    // Events tab is live; the timeline shows the live state and can scrub back to seq 0.
-    fireEvent.click(tab('Events'))
-    await waitFor(() =>
-      expect(container.querySelectorAll('.owd-log-row').length).toBeGreaterThan(0),
-    )
-    fireEvent.click(tab('Timeline'))
-    const slider = screen.getByLabelText('seq') as HTMLInputElement
-    expect(slider.min).toBe('0')
-    fireEvent.change(slider, { target: { value: '0' } })
-    await waitFor(() => expect(container.querySelector('.owd-count-warn')).not.toBeNull())
-    // While travelling, the graph overlay follows the replayed state (nothing active at seq 0).
-    fireEvent.click(tab('Graph'))
-    await waitFor(() => expect(cardOf(container, 'ingest')?.dataset.status).toBe('idle'))
-    fireEvent.click(screen.getByLabelText('close devtools'))
-    expect(container.querySelector('.owd-panel')).toBeNull()
-    run.dispose()
-  })
-})
-
-describe('<Devtools source={mirror} graph={inspect(flow)}>', () => {
-  it('draws the graph from the projected state, inspects the projected facts, and explains what needs a run', async () => {
-    const { run, mirror } = makeMirror()
-    await runToWait(run)
-    await settle()
-    const { container } = render(<Devtools source={mirror} graph={inspect(pipeline)} defaultOpen />)
-    await waitFor(() => expect(cardOf(container, 'awaitPayment')?.dataset.status).toBe('active'))
-    expect(cardOf(container, 'gate')?.dataset.status).toBe('done')
-    expect(container.querySelector('.owd-panel-meta')?.textContent).toContain('mirror')
-
-    fireEvent.click(tab('Events'))
-    expect(screen.getByText(/needs a run source/)).toBeTruthy()
-    fireEvent.click(tab('Timeline'))
-    expect(screen.getByText(/a Mirror source has none/)).toBeTruthy()
-
-    fireEvent.click(tab('Inspector'))
-    fireEvent.change(screen.getByLabelText('step'), { target: { value: 'ingest' } })
-    await waitFor(() =>
-      expect(container.querySelector('.owd-inspector-title')?.textContent).toBe('ingest'),
-    )
-    expect(fact(container, 'status')).toBe('done')
-    expect(container.querySelector('.owd-json-pre')?.textContent).toContain('"rows": 100') // exposed output
-    expect(screen.getByText('explain() needs a run source')).toBeTruthy()
-    mirror.dispose()
-    run.dispose()
-  })
-})
-
-describe('<StepInspector> on its own', () => {
-  it('reads a nested child step through the run snapshot and explains it through the child handle', async () => {
+  it('answers while closed, and opens with the button or the hotkey', async () => {
     const { run } = makeRun()
+    render(<Devtools source={run} />)
+    const closed = screen.getByRole('button', { name: 'Ready to start' })
+    await runToWait(run)
+    await waitFor(() => expect(closed.textContent).toBe('Waiting for payment.captured'))
+    fireEvent.click(closed)
+    expect(answer()).toBe('Waiting for payment.captured')
+    // The keyboard goes with the reader: into the panel, and back to the button.
+    expect(document.activeElement).toBe(screen.getByRole('region', { name: 'Devtools' }))
+    press('Close the devtools')
+    expect(screen.queryByRole('status')).toBeNull()
+    expect(document.activeElement?.textContent).toBe('Waiting for payment.captured')
+    fireEvent.keyDown(document, { key: 'd', ctrlKey: true, shiftKey: true })
+    expect(answer()).toBe('Waiting for payment.captured')
+    run.dispose()
+  })
+
+  it('shows the step that holds the run, until the reader picks another', async () => {
+    const { run } = makeRun()
+    await runToWait(run)
+    render(<Devtools source={run} {...open} />)
+    expect(step()).toContain('Await payment')
+    expect(step()).toContain('Send payment.captured to continue.')
+    expect(row('Await payment').getAttribute('aria-selected')).toBe('false')
+
+    fireEvent.click(row('Pack'))
+    expect(step()).toContain('Not startedIt starts after Await payment.')
+    fireEvent.click(row('Rejected'))
+    expect(step()).toContain('SkippedGate chose another branch.')
+    fireEvent.click(row('Ingest'))
+    expect(within(pane('Step')).getByRole('region', { name: 'Output' }).textContent).toContain(
+      '"rows": 100',
+    )
+    press('Show the current step')
+    expect(step()).toContain('Send payment.captured to continue.')
+    run.dispose()
+  })
+
+  it('goes from one step to the next through its links, and to the events of a step', async () => {
+    const { run } = makeRun()
+    await runToWait(run)
+    render(<Devtools source={run} context={context} {...open} />)
+    fireEvent.click(row('Gate'))
+    fireEvent.click(within(pane('Step')).getByRole('button', { name: 'Enrich' }))
+    expect(row('Enrich').getAttribute('aria-selected')).toBe('true')
+    press('Show only the events of this step')
+    const lines = within(screen.getByRole('list', { name: 'Events' })).getAllByRole('listitem')
+    expect(lines.map((line) => line.querySelector('.owd-log-text')?.textContent)).toEqual([
+      'enrich started',
+      'enrich done',
+    ])
+    // The filter narrows the list and leaves the timeline alone.
+    expect(Number(slider().max)).toBeGreaterThan(5)
+    press('Show only the events of this step')
+    expect(event(/gate started/)).toBeTruthy()
+    run.dispose()
+  })
+
+  it('says what failed, how often it tried and when it tries again', async () => {
+    const { run, sched } = makeRun(async () => {
+      throw new Error('card declined')
+    })
+    await runToWait(run)
+    render(<Devtools source={run} {...open} />)
+    expect(answer()).toBe('Ingest failed, trying again')
+    expect(step()).toContain('Trying againThe last attempt failed. The next one starts on its own.')
+    expect(step()).toContain('Errorcard declined')
+    expect(step()).toContain('Attempts1 of 3, next soon')
+    for (let attempt = 0; attempt < 2; attempt++) {
+      sched.advance(1_000)
+      await settle()
+    }
+    await waitFor(() => expect(answer()).toBe('Ingest failed: card declined'))
+    expect(step()).toContain('The run has halted here. Retry the step, or skip it to go on.')
+    expect(step()).toContain('Attempts3 of 3')
+    run.dispose()
+  })
+
+  it('replays the answer, the map and the step while the timeline moves', async () => {
+    const { run } = makeRun()
+    await runToWait(run)
+    render(<Devtools source={run} context={context} {...open} />)
+    await waitFor(() => expect(Number(slider().max)).toBeGreaterThan(5))
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Live' }).disabled).toBe(true)
+    fireEvent.change(slider(), { target: { value: '0' } })
+    expect(answer()).toBe('Ready to start')
+    expect(says('Ingest')).toBe('Ingest')
+
+    // An event moves the timeline to it, and the panel shows the step it is about.
+    fireEvent.click(event(/enrich started/))
+    expect(answer()).toBe('Normalize and Enrich are running')
+    expect(says('Enrich')).toBe('Enrich Running')
+    expect(says('Await payment')).toBe('Await payment')
+    expect(step()).toContain('Its run function has not returned yet.')
+    expect(event(/enrich started/).getAttribute('aria-current')).toBe('true')
+    // A picked step shows its past too.
+    fireEvent.click(row('Gate'))
+    expect(step()).toContain('Not startedIt needs Normalize and Enrich to finish first.')
+
+    press('Back to live')
+    expect(answer()).toBe('Waiting for payment.captured')
+    run.dispose()
+  })
+
+  it('jumps to an event the timeline has no moment for, with bookkeeping shown', async () => {
+    const { run } = makeRun()
+    await runToWait(run)
+    render(<Devtools source={run} context={context} {...open} />)
+    fireEvent.change(screen.getByRole('combobox', { name: 'Kind' }), { target: { value: 'raw' } })
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Find an event' }), {
+      target: { value: 'attempt 1' },
+    })
+    fireEvent.click(event(/ingest attempt 1 started/))
+    expect(slider().getAttribute('aria-valuetext')).toBe('ingest started')
+    run.dispose()
+  })
+
+  it('keeps recording while it is closed, child runs included', async () => {
+    const { run } = makeRun()
+    render(<Devtools source={run} />)
     await runToWait(run)
     await run.send('payment.captured', { paymentId: 'p1' })
     await settle()
     await settle()
-    const { container } = render(
-      <StepInspector source={run} step="count" path={['pack']} graph={inspect(pipeline)} />,
-    )
-    expect(container.querySelector('.owd-inspector-title')?.textContent).toBe('pack/count')
-    expect(fact(container, 'status')).toBe('done')
-    // explain() comes from `run.child('pack').explain('count')`: the child flow is terminal.
-    expect([...container.querySelectorAll('.owd-chip-reason')].map((c) => c.textContent)).toContain(
-      'run-terminal',
-    )
-    expect(container.querySelector('.owd-json-pre')?.textContent).toContain('200') // 100 rows × 2
+    fireEvent.click(await screen.findByRole('button', { name: 'Waiting for the Review form' }))
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Find an event' }), {
+      target: { value: 'count' },
+    })
+    fireEvent.click(event(/count started/))
+    expect(answer()).toBe('Count is running')
+    expect(step()).toContain('Count')
+    expect(says('Packed')).toBe('Packed')
+    run.dispose()
+  })
+
+  it('gives the buttons of the app the step on show and the state of the run', async () => {
+    const { run } = makeRun()
+    await runToWait(run)
+    const seen: DevtoolsFocus[] = []
+    const actions = (focus: DevtoolsFocus) => {
+      seen.push(focus)
+      return <button type="button">Retry {focus.step?.id}</button>
+    }
+    render(<Devtools source={run} context={context} {...open} actions={actions} />)
+    expect(screen.getByRole('button', { name: 'Retry awaitPayment' })).toBeTruthy()
+    expect(seen.at(-1)).toMatchObject({ status: 'waiting', isPast: false })
+    fireEvent.click(row('Count'))
+    expect(seen.at(-1)?.step).toEqual({ id: 'count', path: ['pack'], key: 'pack/count' })
+    fireEvent.change(slider(), { target: { value: '0' } })
+    expect(seen.at(-1)).toMatchObject({ status: 'idle', isPast: true })
+    run.dispose()
+  })
+})
+
+describe('<Devtools source={mirror} graph={inspect(wizard)}>', () => {
+  it('shows the projected state and says what only a run can show', async () => {
+    const { run, mirror } = makeMirror()
+    render(<Devtools source={mirror} graph={inspect(pipeline)} {...open} />)
+    await runToWait(run)
+    await waitFor(() => expect(answer()).toBe('Waiting for payment.captured'))
+    expect(says('Gate')).toBe('Gate Done')
+    fireEvent.click(row('Ingest'))
+    expect(step()).toContain('"rows": 100')
+    // Read from the projected state, because a mirror has no explain().
+    fireEvent.click(row('Pack'))
+    expect(step()).toContain('It starts after Await payment.')
+    fireEvent.click(row('Count'))
+    expect(step()).toContain('The mirror does not show what happens inside Pack.')
+    expect(screen.queryByRole('slider')).toBeNull()
+    expect(pane('Events').textContent).toContain('A mirror has no events and no timeline.')
+    mirror.dispose()
     run.dispose()
   })
 })

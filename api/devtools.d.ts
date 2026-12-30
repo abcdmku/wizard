@@ -1,7 +1,22 @@
-import { Manifest, ManifestEdge, ManifestStep } from "@openwizard/core/inspect";
-import { CSSProperties, ReactElement } from "react";
+import { CSSProperties, ReactElement, ReactNode } from "react";
 import { AnyWizardDefinition, Explanation, RunEvent, Snapshot, StepKind, StepStatus } from "@openwizard/core";
-import { ElkNode } from "elkjs/lib/elk-api";
+import { Manifest } from "@openwizard/core/inspect";
+//#region src/events/filter.d.ts
+/**
+ * A group of events. `all` is every event a reader would notice, and `raw` adds the bookkeeping
+ * of the machine.
+ * @public
+ */
+type EventKind = 'all' | 'steps' | 'failures' | 'events' | 'data' | 'raw';
+/** What `EventLog` shows. Leave a field out to show everything. @public */
+interface EventFilter {
+  /** Part of the sentence, the event type or the child path. */
+  readonly text?: string;
+  /** Step key. Events inside the child wizard of the step count too. */
+  readonly step?: string;
+  readonly kind?: EventKind;
+}
+//#endregion
 //#region src/types.d.ts
 /**
  * Colour scheme of the devtools: `'system'` follows `prefers-color-scheme`, the others force it
@@ -16,12 +31,17 @@ type DevtoolsTheme = 'light' | 'dark' | 'system';
  */
 type StepPhase = NonNullable<Explanation['phase']>;
 /**
- * Live facts of one step for the graph overlay: its stored `status` and, when known, its `phase`.
+ * Live facts of one step for the map: its stored `status` and, when known, its `phase`. `note`
+ * replaces the words beside the stop, for example `Done in 1.2 s` instead of `Done`. The times
+ * draw its bar.
  * @public
  */
 interface StepStatusInfo {
   readonly status: StepStatus;
   readonly phase?: StepPhase;
+  readonly note?: string;
+  readonly enteredAt?: number;
+  readonly endedAt?: number;
 }
 /**
  * Statuses keyed by step key (`stepKey(path, id)`: the step id for the root wizard,
@@ -31,7 +51,7 @@ interface StepStatusInfo {
  */
 type StepStatusMap = Readonly<Record<string, StepStatusInfo>>;
 /**
- * What a graph click reports: the step `id`, the run `path` of its wizard and the combined
+ * What selecting a stop reports: the step `id`, the run `path` of its wizard and the combined
  * `key` (`stepKey(path, id)`).
  * Mapped children carry their input index after the owning step, e.g. `['batch', '0']`.
  * @public
@@ -77,8 +97,8 @@ interface RunSource {
 /**
  * The structural view of a `Mirror` the devtools read (`Mirror<P>` of any projection satisfies
  * it): the projected state (`null` before the first frame), its subscription and the frame
- * identity. Events, `explain` and the timeline need a run; a Mirror source shows the graph
- * (with `wizard` / `graph`) and the projected step facts.
+ * identity. Events, `explain` and the timeline need a run. A mirror shows the map (with `wizard`
+ * or `graph`) and the projected step facts.
  * @public
  */
 interface MirrorSource {
@@ -150,220 +170,199 @@ interface GraphInput {
   readonly wizard?: AnyWizardDefinition;
 }
 //#endregion
-//#region src/devtools/use-resize.d.ts
+//#region src/settings/view.d.ts
+/** Where the `<Devtools>` panel docks. @public */
+type DockPosition = 'bottom' | 'left' | 'right';
+/** A part of the panel below the timeline. @public */
+type DevtoolsPane = 'map' | 'step' | 'events';
+/** `comfortable` shows what each step is for. `compact` is one line per step. @public */
+type Density = 'comfortable' | 'compact';
 /**
- * Where the `<Devtools>` panel docks.
+ * The settings of `<Devtools>`. Fix one with `view`, or give it a first value with `defaultView`.
+ * All but `selected`, `find` and `filter` are remembered.
  * @public
  */
-type DockPosition = 'bottom' | 'right';
+interface DevtoolsView {
+  readonly open: boolean;
+  readonly position: DockPosition;
+  /** Pixels, while docked to the bottom. */
+  readonly height: number;
+  /** Pixels, while docked to a side. */
+  readonly width: number;
+  /** Fill the window. */
+  readonly full: boolean;
+  /** The panes to show, in order. */
+  readonly panes: readonly DevtoolsPane[];
+  /** Room of each pane, relative to the others. */
+  readonly paneSizes: Readonly<Record<DevtoolsPane, number>>;
+  readonly theme: DevtoolsTheme;
+  readonly density: Density;
+  /** Fade the steps that the selected one is not connected to. */
+  readonly focus: boolean;
+  /** Draw child wizards as one row. */
+  readonly fold: boolean;
+  /** Child wizards that differ from `fold`, by step key. `true` is folded. */
+  readonly folds: Readonly<Record<string, boolean>>;
+  /** Keep the active step in view while the run moves. */
+  readonly follow: boolean;
+  /** Step key. `null` shows the step that holds the run. */
+  readonly selected: string | null;
+  /** Text to find a step by. */
+  readonly find: string;
+  readonly filter: EventFilter;
+}
+//#endregion
+//#region src/values/redact.d.ts
+/**
+ * Called for every field of an input, output or error, like the replacer of `JSON.stringify`.
+ * Returns what may be shown.
+ * @public
+ */
+type Redact = (key: string, value: unknown) => unknown;
+//#endregion
+//#region src/values/context.d.ts
+/** Which value `renderValue` receives. @public */
+interface ValueOrigin {
+  readonly step: string;
+  readonly path: readonly string[];
+  readonly field: 'input' | 'output';
+}
+/** Draws a value of a step. Return `undefined` to keep the JSON view. @public */
+type RenderValue = (value: unknown, origin: ValueOrigin) => ReactNode;
 //#endregion
 //#region src/devtools/Devtools.d.ts
+/** What the panel shows when it asks for `actions`. @public */
+interface DevtoolsFocus {
+  /** Status of the run, such as `'halted'`. `undefined` until a mirror receives a state. */
+  readonly status: string | undefined;
+  /** The step in the step pane. */
+  readonly step: GraphSelection | null;
+  /** The timeline shows an earlier moment. */
+  readonly isPast: boolean;
+}
 /**
- * `<Devtools>` props: the `source` (a `Run` or a `Mirror`), the graph (`wizard` / `graph`; a
- * run source brings its own wizard), `theme`, `defaultOpen`, dock `position` and `defaultSize`
- * (px), the toggle `hotkey` (default `ctrl+shift+d`, `false` to disable), `context` (the input
- * `wizard.create` received) for a full-range timeline, `maxEvents` for the event buffer.
+ * `<Devtools>` props. `source` is a `Run` or a `Mirror`. A mirror also needs `wizard` or `graph`,
+ * and a run brings its own.
  * @public
  */
 interface DevtoolsProps extends GraphInput {
   readonly source: DevtoolsSource;
-  readonly theme?: DevtoolsTheme;
-  readonly defaultOpen?: boolean;
-  readonly position?: DockPosition;
-  readonly defaultSize?: number;
-  readonly hotkey?: string | false;
+  /**
+   * The input `wizard.create` received. With it the timeline reaches the first event of a run that
+   * started before the panel mounted.
+   */
   readonly context?: unknown;
-  readonly maxEvents?: number;
+  /** Replaces the name of the wizard. */
   readonly title?: string;
+  /** How many events the panel keeps. */
+  readonly maxEvents?: number;
+  /** Opens and closes the panel (`ctrl+shift+d`), or `false` for none. */
+  readonly hotkey?: string | false;
+  /** Settings the app holds. A reader can only change the others. */
+  readonly view?: Partial<DevtoolsView>;
+  /** What the other settings start as. */
+  readonly defaultView?: Partial<DevtoolsView>;
+  /** Receives all settings after each change. */
+  readonly onViewChange?: (view: DevtoolsView) => void;
+  /** Where `localStorage` remembers the settings, or `false` to forget them. */
+  readonly storageKey?: string | false;
+  /** Buttons of the app, such as Retry. They sit at the end of the header. */
+  readonly actions?: (focus: DevtoolsFocus) => ReactNode;
+  /** Draws inputs and outputs. Return `undefined` to keep the JSON view. */
+  readonly renderValue?: RenderValue;
+  /** Hides values everywhere in the panel, also in sentences and copied text. */
+  readonly redact?: Redact;
 }
 /**
- * The composite devtools panel: the wizard graph with the live overlay (and the time-travelled
- * state while the timeline scrubs), the event log, the step inspector and the timeline, in a
- * dockable, resizable panel. Works over a `Mirror` too (graph + inspector from the projected
- * state; the events and the timeline need a run and say so).
+ * A panel over a running app. The top says where the run is and why. Below it are the timeline,
+ * the map, the step in question and the events. Closed, it is a small button with the same
+ * sentence. Over a `Mirror` it shows the projected state, without the timeline and events.
  * @public
  */
 declare function Devtools(props: DevtoolsProps): ReactElement;
 //#endregion
-//#region src/layout/model.d.ts
-/**
- * Kind of a drawable node: a step card, a group (a `child` step containing its child wizard), a
- * wizard's entry marker or the `?` port of a dynamic `next` without declared targets.
- * @public
- */
-type ModelNodeKind = 'step' | 'group' | 'entry' | 'dynamic';
-/**
- * Kind of a drawable edge: the `Manifest` kinds (`route` = a declared target of a dynamic
- * `next`) plus `dynamic` (a step → its `?` port when no targets are declared).
- * @public
- */
-type ModelEdgeKind = ManifestEdge['kind'] | 'dynamic';
-/**
- * One drawable node. `key` is unique across nesting levels (`stepKey(path, id)`, `#entry` /
- * `#dyn` suffixes for the markers); `parent` is the group key for nodes inside a child wizard.
- * @public
- */
-interface ModelNode {
-  readonly key: string;
-  readonly kind: ModelNodeKind;
-  /** The step this node stands for (absent for entry markers). */
-  readonly step?: ManifestStep;
-  readonly path: readonly string[];
-  readonly parent?: string;
-  readonly width: number;
-  readonly height: number;
-}
-/**
- * One drawable edge between two model keys, with labels for routing, joins and alternate paths.
- * @public
- */
-interface ModelEdge {
-  readonly key: string;
-  readonly source: string;
-  readonly target: string;
-  readonly kind: ModelEdgeKind;
-  readonly label?: string;
-  readonly path: readonly string[];
-  /** The group both ends live in (absent at the root). */
-  readonly parent?: string;
-}
-/**
- * The drawable model of a `Manifest`: nodes (parents before children), edges and the warnings
- * by step key. Built by `buildGraphModel`, positioned by `layoutGraph`.
- * @public
- */
-interface GraphModel {
-  readonly nodes: readonly ModelNode[];
-  readonly edges: readonly ModelEdge[];
-  /** Warnings by step key (`UNREACHABLE`, `NAV_CYCLE`, `EXCLUSIVE_JOIN`). */
-  readonly warnings: Readonly<Record<string, readonly string[]>>;
-}
-/**
- * Build the drawable model of a `Manifest` (`inspect(wizard)`): one entry marker per wizard, a card
- * per step — a `child` step whose child wizard is in the graph becomes a group containing it — a
- * `?` port per dynamic `next` without declared targets, and typed, labelled edges. Pure and
- * synchronous.
- * @public
- */
-declare function buildGraphModel(graph: Manifest): GraphModel;
-//#endregion
-//#region src/layout/elk.d.ts
-/**
- * Box of a laid-out node: absolute at the root, relative to its group inside a child wizard.
- * @public
- */
-interface Placement {
-  readonly x: number;
-  readonly y: number;
-  readonly width: number;
-  readonly height: number;
-}
-/**
- * Placements by model key.
- * @public
- */
-type Placements = Readonly<Record<string, Placement>>;
-/**
- * What runs the layout: anything with ELK's `layout(graph)` — the bundled elkjs (default), a
- * worker-backed ELK, a stub in tests.
- * @public
- */
-interface LayoutEngine {
-  layout(graph: ElkNode): Promise<ElkNode>;
-}
-/**
- * What `layoutGraph` returns: the placements, the edges left out of the layered layout (drawn
- * as U-turns) and the root nodes parked in the isolated column.
- * @public
- */
-interface LayoutResult {
-  readonly placements: Placements;
-  /** Edges left out of the layered layout (drawn as U-turns / self-loops). */
-  readonly backEdges: ReadonlySet<string>;
-  /** Root nodes parked in the isolated column. */
-  readonly isolated: ReadonlySet<string>;
-}
-/**
- * The bundled elkjs engine (no worker) — loaded once, lazily, so importing the package stays
- * cheap until a graph is drawn.
- * @public
- */
-declare function bundledElk(): Promise<LayoutEngine>;
-/**
- * Lay a graph model out with ELK (layered, left → right, 150 px between layers, splines, network
- * simplex): back edges are removed first so the algorithm sees a DAG, groups are compound nodes,
- * root nodes no edge touches are parked in a right-hand column. Resolves to a placement for
- * every node.
- * @public
- */
-declare function layoutGraph(model: GraphModel, engine?: LayoutEngine): Promise<LayoutResult>;
-//#endregion
 //#region src/graph/WizardGraph.d.ts
 /**
- * `<WizardGraph>` props: the graph (`graph` from `inspect(wizard)`, or `wizard`), the live overlay
- * (`statuses` keyed by `stepKey`, `activeStep` = the current view's key), a controlled or
- * uncontrolled selection (`selected` / `onSelect`), the theme and an optional layout engine.
+ * `<WizardGraph>` props: the wizard (`graph` from `inspect(wizard)`, or `wizard`) and where a run
+ * is on it (`statuses`, `childPaths` and `activeStep` from `collectStatuses`). The map keeps
+ * `selected`, `folds` and `find` itself unless you pass them.
  * @public
  */
 interface WizardGraphProps extends GraphInput {
-  /** Key of the current view (`stepKey(path, id)`) — highlighted. */
+  /** Key of the step the run is at (`stepKey(path, id)`). */
   readonly activeStep?: string | null;
-  /** Live statuses / phases by step key (see `collectStatuses`). */
+  /** Live statuses by step key (see `collectStatuses`). Without them the map shows the plan. */
   readonly statuses?: StepStatusMap;
-  /** Live child run paths from collectStatuses(). Mapped children get one group per index. */
+  /** Live child run paths from `collectStatuses()`. A mapped child gets one block per item. */
   readonly childPaths?: readonly (readonly string[])[];
-  /** Selected step key (controlled). Omit to let the graph keep its own selection. */
+  /** The time the bars of unfinished steps reach. Defaults to the clock. */
+  readonly now?: number;
+  /** Selected step key, or `null` for none. */
   readonly selected?: string | null;
+  /** Receives the step, or `null` when the selected one is pressed again. */
   readonly onSelect?: (selection: GraphSelection | null) => void;
+  /** Show what each step is for, or one line per step. Defaults to `'comfortable'`. */
+  readonly density?: Density;
+  /** Fade the steps that the selected one is not connected to (default `true`). */
+  readonly focus?: boolean;
+  /** Draw every child wizard as one row (default `false`). */
+  readonly fold?: boolean;
+  /** Child wizards that differ from `fold`, by step key. `true` is folded. */
+  readonly folds?: Readonly<Record<string, boolean>>;
+  readonly onFoldsChange?: (folds: Readonly<Record<string, boolean>>) => void;
+  /** Keeps the steps with this text and fades the rest. */
+  readonly find?: string;
+  readonly onFindChange?: (text: string) => void;
+  /** Show the find box (default `true`). */
+  readonly showFind?: boolean;
+  /** Scroll to `activeStep` as it changes, until the reader scrolls (default `true`). */
+  readonly follow?: boolean;
   readonly theme?: DevtoolsTheme;
-  /** Custom ELK-compatible layout engine (a worker-backed ELK, a stub in tests). */
-  readonly layoutEngine?: LayoutEngine;
-  /** Show the minimap (default `true`). */
-  readonly minimap?: boolean;
   readonly className?: string;
   readonly style?: CSSProperties;
 }
 /**
- * The static graph of a wizard, laid out with ELK (left → right layers; cycles broken for the
- * layout and drawn as U-turns; nodes no edge touches parked in a right-hand column; child wizards
- * as group nodes) with the live overlay when `statuses` / `activeStep` are given. Click a step
- * to select it (`onSelect`), the pane to clear.
+ * The map of a wizard, one row per step from top to bottom. A solid line always runs and a dashed
+ * one runs only when something picks it. With `statuses`, each row says what its step is doing
+ * and a bar shows when it was at work.
  * @public
  */
 declare function WizardGraph(props: WizardGraphProps): ReactElement;
 //#endregion
 //#region src/events/EventLog.d.ts
 /**
- * `<EventLog>` props: a live `source` (run) or a static `events` array; an optional `filter`
- * (substring over type / step / event / path, or a predicate); `onSelect` + `selectedSeq` for
- * the row selection; `maxRows` bounds the live buffer (default 2000).
+ * `<EventLog>` props: a live `source` (a run) or a static `events` array. The log keeps `filter`
+ * itself unless you pass it. `onSelect` receives the pressed event and `selectedSeq` marks a row.
+ * `maxRows` limits the live buffer (2000 by default).
  * @public
  */
 interface EventLogProps {
   readonly source?: RunSource;
   readonly events?: readonly RunEvent[];
-  readonly filter?: string | ((event: RunEvent) => boolean);
+  readonly filter?: EventFilter;
+  readonly onFilterChange?: (filter: EventFilter) => void;
+  /** Show the filters (default `true`). */
+  readonly showFilter?: boolean;
   readonly onSelect?: (event: RunEvent) => void;
   readonly selectedSeq?: number | null;
   readonly maxRows?: number;
-  /** Show the filter box (default `true`). */
-  readonly showFilter?: boolean;
+  readonly redact?: Redact;
   readonly theme?: DevtoolsTheme;
   readonly className?: string;
   readonly style?: CSSProperties;
 }
 /**
- * The event log of a run: `seq`, `at`, `type`, `step`, `path` and a one-line detail per event.
- * Live over `source.observe()` (starting from `source.log()`), or the given `events`. Click a
- * row to select it (`onSelect(event)`).
+ * The story of a run: a sentence for each event a reader would notice, live from `source` or
+ * from the given `events`. Press a row to select it (`onSelect(event)`).
  * @public
  */
 declare function EventLog(props: EventLogProps): ReactElement;
 //#endregion
 //#region src/inspector/StepInspector.d.ts
 /**
- * `<StepInspector>` props: the `source` (run or Mirror), the `step` id and the run `path`
- * of its wizard (`[]` = root), the optional static `graph` for the definition facts.
+ * `<StepInspector>` props: the `source` (a run or a mirror), the `step` id and the run `path` of
+ * its wizard (`[]` is the root). Pass `graph` to name other steps and explain more, and `onSelect`
+ * to turn the steps around it into buttons.
  * @public
  */
 interface StepInspectorProps {
@@ -371,13 +370,16 @@ interface StepInspectorProps {
   readonly step: string;
   readonly path?: readonly string[];
   readonly graph?: Manifest;
+  readonly onSelect?: (selection: GraphSelection) => void;
+  readonly renderValue?: RenderValue;
+  readonly redact?: Redact;
   readonly theme?: DevtoolsTheme;
   readonly className?: string;
   readonly style?: CSSProperties;
 }
 /**
- * The record of a step (status, attempt, error, input / output), why it is where it is
- * (`explain`: reasons + candidates — run sources only) and its definition facts.
+ * Where a step stands and why: its status, attempts, deadline and error, what went in and out,
+ * what it needs and where it leads.
  * @public
  */
 declare function StepInspector(props: StepInspectorProps): ReactElement;
@@ -426,28 +428,28 @@ declare function createReplayWindow(run: RunSource, options?: {
 //#endregion
 //#region src/timeline/Timeline.d.ts
 /**
- * `<Timeline>` props: the run `source`; `context` (the input `wizard.create` received) lets the
- * window start from the initial state when the whole log is still available, else scrubbing
- * starts where the timeline attached; `onScrub` receives the replayed state (or `null` when
- * following the live end); `maxEvents` bounds the window (default 5000).
+ * `<Timeline>` props. Pass `context`, the input `wizard.create` received, to reach back to the
+ * first event when the timeline mounts after the run started. `onScrub` receives the run as it
+ * was, child runs included, ready for `collectStatuses`. It receives `null` when the timeline
+ * follows the run. `maxEvents` limits how much history is kept.
  * @public
  */
 interface TimelineProps {
   readonly source: RunSource;
   readonly context?: unknown;
-  readonly onScrub?: (state: ReplayState | null, seq: number) => void;
+  readonly onScrub?: (snapshot: SnapshotLike | null, seq: number) => void;
   readonly maxEvents?: number;
-  /** A shared window (`createReplayWindow`, attached by its owner) — the `<Devtools>` panel passes its own so the range survives closing the panel. */
+  /** A window from `createReplayWindow` that its owner has attached. */
   readonly store?: ReplayWindowStore;
+  readonly redact?: Redact;
   readonly theme?: DevtoolsTheme;
   readonly className?: string;
   readonly style?: CSSProperties;
 }
 /**
- * Time travel over a run's events: a `seq` slider (and ◀ / ▶ buttons) shows the state at any
- * kept seq — status, current view, active steps, every step's status — and the event that
- * produced it; "live" snaps back to the newest state. Read-only; the range is bounded by what
- * the timeline saw (`log()` at attach time + `observe()` since) and by `maxEvents`.
+ * The history of a run as one line, coloured by what the run was doing. Drag it or use the arrow
+ * keys to go back, and replay it from the start. Nothing runs again: each state is rebuilt from
+ * recorded events.
  * @public
  */
 declare function Timeline(props: TimelineProps): ReactElement;
@@ -458,8 +460,8 @@ declare function Timeline(props: TimelineProps): ReactElement;
  * `ClientState` (its `steps`, recursing into `child` slices that are projected states) into a
  * `StepStatusMap`, and report the key of the current view (the deepest cursor) and live
  * `childPaths` for the graph. Mapped children use `[owner, String(index)]`. Phases come
- * from the projected state when it has them; for a run snapshot pass `phaseOf` (typically
- * `(path, id) => run.explain(id).phase` scoped to the child) to add them.
+ * from the projected state when it has them. For a run snapshot pass `phaseOf` (see
+ * `runPhaseReader`) to add them. Without it, only a retry and a waiting child are recognised.
  * @public
  */
 declare function collectStatuses(state: SnapshotLike | ProjectedState, phaseOf?: (path: readonly string[], id: string) => StepPhase | undefined): {
@@ -485,5 +487,5 @@ declare function overlayOf(source: DevtoolsSource, snapshot: unknown): {
   readonly childPaths: readonly (readonly string[])[];
 };
 //#endregion
-export { Devtools, type DevtoolsProps, type DevtoolsSource, type DevtoolsTheme, type DockPosition, EventLog, type EventLogProps, type GraphInput, type GraphModel, type GraphSelection, type LayoutEngine, type LayoutResult, type MirrorSource, type ModelEdge, type ModelEdgeKind, type ModelNode, type ModelNodeKind, type Placement, type Placements, type ProjectedState, type ProjectedStep, type ReplayState, type ReplayWindow, type ReplayWindowStore, type RunSource, type SnapshotLike, StepInspector, type StepInspectorProps, type StepPhase, type StepStatusInfo, type StepStatusMap, Timeline, type TimelineProps, WizardGraph, type WizardGraphProps, buildGraphModel, bundledElk, collectStatuses, createReplayWindow, isProjectedState, isRunSource, layoutGraph, overlayOf, runPhaseReader, stepKey };
+export { type Density, Devtools, type DevtoolsFocus, type DevtoolsPane, type DevtoolsProps, type DevtoolsSource, type DevtoolsTheme, type DevtoolsView, type DockPosition, type EventFilter, type EventKind, EventLog, type EventLogProps, type GraphInput, type GraphSelection, type MirrorSource, type ProjectedState, type ProjectedStep, type Redact, type RenderValue, type ReplayState, type ReplayWindow, type ReplayWindowStore, type RunSource, type SnapshotLike, StepInspector, type StepInspectorProps, type StepPhase, type StepStatusInfo, type StepStatusMap, Timeline, type TimelineProps, type ValueOrigin, WizardGraph, type WizardGraphProps, collectStatuses, createReplayWindow, isProjectedState, isRunSource, overlayOf, runPhaseReader, stepKey };
 //# sourceMappingURL=index.d.ts.map

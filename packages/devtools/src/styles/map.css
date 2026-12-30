@@ -1,0 +1,262 @@
+/* A flow: one row per step, joined by thin lines. Dashed lines run only when something picks them. */
+.owd .owd-map {
+  position: relative;
+  padding-block: 6px;
+  margin: 0 2px 0 8px;
+  --owd-indent: 0px;
+}
+.owd .owd-rails {
+  position: absolute;
+  top: 6px;
+  left: var(--owd-indent);
+  overflow: visible;
+  fill: none;
+  pointer-events: none;
+  stroke-width: 1.5;
+}
+.owd .owd-rail {
+  stroke: var(--owd-line-strong);
+}
+.owd .owd-rail-optional {
+  stroke-dasharray: 3 3.5;
+}
+.owd .owd-rail-travelled {
+  stroke: var(--owd-muted);
+}
+.owd .owd-faded {
+  opacity: 0.32;
+}
+.owd .owd-child {
+  position: absolute;
+  right: 0;
+  margin: 6px 0 0 var(--owd-indent);
+  border-left: 1px solid var(--owd-line);
+  border-radius: 0 6px 6px 0;
+  background: color-mix(in srgb, var(--owd-ink) 3%, transparent);
+}
+
+.owd .owd-stop circle {
+  fill: var(--owd-bg);
+  stroke: var(--owd-line-strong);
+}
+.owd .owd-stop[data-end] circle {
+  fill: var(--owd-line-strong);
+}
+.owd .owd-stop path {
+  fill: none;
+  stroke: var(--owd-tone);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.7;
+}
+.owd .owd-stop:is([data-state="done"], [data-state="failed"]) circle {
+  fill: var(--owd-tone);
+  stroke: var(--owd-tone);
+}
+.owd .owd-stop:is([data-state="done"], [data-state="failed"]) path {
+  stroke: var(--owd-bg);
+}
+.owd .owd-stop[data-state="waiting"] circle {
+  stroke: var(--owd-tone);
+}
+.owd .owd-stop:is([data-state="running"], [data-state="retrying"]) circle {
+  stroke: color-mix(in srgb, var(--owd-tone) 32%, var(--owd-bg));
+}
+.owd .owd-state {
+  width: 16px;
+  height: 16px;
+  stroke-width: 1.5;
+}
+@keyframes owd-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.owd .owd-row {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1px;
+  height: var(--owd-row);
+  border-radius: 6px;
+  padding: 0 8px 0 calc(var(--owd-rails) + var(--owd-indent) + 8px);
+  cursor: pointer;
+}
+.owd .owd-row[aria-disabled] {
+  cursor: default;
+}
+.owd .owd-row:hover {
+  background: color-mix(in srgb, var(--owd-ink) 4%, transparent);
+}
+.owd .owd-row[data-shown] {
+  background: color-mix(in srgb, var(--owd-ink) 4%, transparent);
+}
+.owd .owd-row[aria-selected="true"] {
+  background: color-mix(in srgb, var(--owd-ink) 9%, transparent);
+}
+.owd .owd-line {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+.owd .owd-name {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+.owd .owd-name strong {
+  overflow: hidden;
+  letter-spacing: -0.004em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.owd .owd-map[data-live] .owd-row:is([data-state="idle"], [data-state="skipped"]) strong {
+  color: var(--owd-muted);
+}
+.owd .owd-fold {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  color: var(--owd-muted);
+}
+.owd .owd-fold:hover {
+  background: var(--owd-raised);
+  color: var(--owd-ink);
+}
+.owd .owd-fold .owd-svg {
+  width: 13px;
+  height: 13px;
+}
+.owd .owd-row[aria-expanded="true"] .owd-fold .owd-svg {
+  rotate: 90deg;
+}
+.owd .owd-note {
+  overflow: hidden;
+  margin-left: auto;
+  color: var(--owd-muted);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.owd
+  .owd-row:is(
+    [data-state="failed"],
+    [data-state="waiting"],
+    [data-state="running"],
+    [data-state="retrying"]
+  )
+  .owd-note {
+  color: var(--owd-tone-text);
+}
+.owd .owd-about {
+  overflow: hidden;
+  color: var(--owd-muted);
+  font-size: 12.5px;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The rest steps back while a path or a search is in focus. The words stay readable. */
+.owd .owd-map[data-lit] .owd-row:not([data-faded]) strong {
+  color: var(--owd-ink);
+}
+.owd .owd-row[data-faded] :is(strong, .owd-note, .owd-about, .owd-fold) {
+  color: var(--owd-faint);
+  font-weight: 400;
+}
+
+/* When each step was at work */
+.owd .owd-track {
+  position: relative;
+  display: none;
+  flex: 1 1 0;
+  height: 8px;
+}
+.owd .owd-bar {
+  position: absolute;
+  inset-block: 0;
+  min-width: 2px;
+  border-radius: 2.5px;
+  background: color-mix(in srgb, var(--owd-tone) 62%, var(--owd-bg));
+  transition: var(--owd-bar-motion);
+}
+.owd .owd-bar:is([data-state="running"], [data-state="retrying"], [data-state="failed"]) {
+  background: var(--owd-tone);
+}
+.owd .owd-bar[data-waits] {
+  background: repeating-linear-gradient(
+    115deg,
+    color-mix(in srgb, var(--owd-tone) 60%, var(--owd-bg)) 0 3px,
+    color-mix(in srgb, var(--owd-tone) 24%, var(--owd-bg)) 3px 6px
+  );
+}
+.owd .owd-bar[data-waits][data-state="waiting"] {
+  border-radius: 2.5px 0 0 2.5px;
+}
+.owd .owd-row[data-faded] .owd-bar {
+  opacity: 0.32;
+}
+/* The moment the timeline shows, drawn across every row */
+.owd .owd-map[data-past] .owd-track::after {
+  position: absolute;
+  inset-block: calc(var(--owd-row) / -2);
+  left: var(--owd-now);
+  width: 1px;
+  background: var(--owd-line-strong);
+  content: "";
+}
+@container owd-pane (min-width: 470px) {
+  .owd .owd-track {
+    display: block;
+  }
+  .owd .owd-line:has(.owd-track) .owd-name {
+    flex: none;
+    width: min(var(--owd-names) * 0.94 + 24px, 38%);
+  }
+  .owd .owd-line:has(.owd-track) .owd-note {
+    flex: none;
+    width: clamp(104px, 36%, 170px);
+    margin: 0;
+  }
+}
+
+.owd .owd-resume {
+  position: absolute;
+  bottom: 10px;
+  left: 50%;
+  border-color: var(--owd-line-strong);
+  border-radius: 99px;
+  box-shadow: 0 4px 16px -6px rgb(0 0 0 / 0.3);
+  translate: -50%;
+}
+.owd .owd-warnings {
+  margin: 4px 12px 12px;
+  color: var(--owd-muted);
+  font-size: 12.5px;
+}
+.owd .owd-warnings ul {
+  display: grid;
+  gap: 6px;
+  padding: 6px 0 0 14px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .owd .owd-map {
+    --owd-bar-motion: left 0.25s ease-out, width 0.25s ease-out;
+  }
+  .owd .owd-stop:is([data-state="running"], [data-state="retrying"]) path {
+    animation: owd-spin 0.9s linear infinite;
+  }
+  .owd .owd-fold .owd-svg {
+    transition: rotate 0.12s;
+  }
+}

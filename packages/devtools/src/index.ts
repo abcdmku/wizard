@@ -1,17 +1,18 @@
 /**
- * @openwizard/devtools — React devtools for OpenWizard: `<WizardGraph>` (React Flow + ELK graph
- * of `inspect(wizard)` with a live status overlay), `<EventLog>`, `<StepInspector>`, `<Timeline>`
- * (time travel with `replay`) and the dockable `<Devtools>` panel that composes them over a
- * `Run` or a `Mirror`. Import `@openwizard/devtools/style.css` once for the styles.
+ * @openwizard/devtools: React devtools for OpenWizard. `<Devtools>` is a docked panel that says
+ * where a run is and why it is stuck. `<WizardGraph>`, `<StepInspector>`, `<EventLog>` and
+ * `<Timeline>` are its parts. All of them read a `Run`, and the first three also read a `Mirror`
+ * or plain data. Import `@openwizard/devtools/style.css` once for the styles.
  *
  * @packageDocumentation
  */
 
 // biome-ignore assist/source/organizeImports: hand-grouped by concept
-export { Devtools, type DevtoolsProps } from './devtools/Devtools'
-export type { DockPosition } from './devtools/use-resize'
+export { Devtools, type DevtoolsFocus, type DevtoolsProps } from './devtools/Devtools'
+export type { Density, DevtoolsPane, DevtoolsView, DockPosition } from './settings/view'
 export { WizardGraph, type WizardGraphProps } from './graph/WizardGraph'
 export { EventLog, type EventLogProps } from './events/EventLog'
+export type { EventFilter, EventKind } from './events/filter'
 export { StepInspector, type StepInspectorProps } from './inspector/StepInspector'
 export { Timeline, type TimelineProps } from './timeline/Timeline'
 export {
@@ -20,23 +21,9 @@ export {
   type ReplayWindow,
   type ReplayWindowStore,
 } from './timeline/replay-window'
-// ---- layout (for custom renderers / tests) ---------------------------------------------------
-export {
-  bundledElk,
-  type LayoutEngine,
-  type LayoutResult,
-  layoutGraph,
-  type Placement,
-  type Placements,
-} from './layout/elk'
-export {
-  buildGraphModel,
-  type GraphModel,
-  type ModelEdge,
-  type ModelEdgeKind,
-  type ModelNode,
-  type ModelNodeKind,
-} from './layout/model'
+// ---- values ---------------------------------------------------------------------------------
+export type { RenderValue, ValueOrigin } from './values/context'
+export type { Redact } from './values/redact'
 // ---- live overlay ---------------------------------------------------------------------------
 export { collectStatuses, overlayOf, runPhaseReader } from './status'
 // ---- types ----------------------------------------------------------------------------------

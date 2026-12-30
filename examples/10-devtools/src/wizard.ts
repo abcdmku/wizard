@@ -1,14 +1,11 @@
-/**
- * The run this page drives: example 07's pipeline with fake services that take real time.
- * `context` is exported too; handing it to `<Devtools context>` lets the timeline replay the
- * run from seq 0 even when the panel mounts late.
- */
+/** The run this page drives, over fake services that take real time. */
 import type { Run } from '@openwizard/core'
-import { type Deps, makeDeps, pipeline } from './pipeline'
+import { type Deps, type Faults, makeDeps, pipeline } from './pipeline'
 
 export { pipeline }
 export const context = { source: 'crm-export' }
+export const faults: Faults = { isEnrichmentDown: false }
 
-export function createPipelineRun(deps: Deps = makeDeps()): Run<typeof pipeline> {
+export function createPipelineRun(deps: Deps = makeDeps(900, faults)): Run<typeof pipeline> {
   return pipeline.create(context, { deps, logSize: 1_000 })
 }

@@ -1,31 +1,141 @@
-/* ---- timeline ---------------------------------------------------------------------------- */
-.owd-timeline {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  background: var(--owd-surface);
-  overflow: auto;
+/* A thin line of small segments, with a fixed place for the moment, its time and its number */
+.owd.owd-timeline {
+  container: owd-panel / inline-size;
 }
-.owd-timeline-bar {
-  display: flex;
+.owd .owd-timebar {
+  display: grid;
+  flex: none;
+  grid-template: "play line text time place live" 38px / 28px minmax(0, 1fr) 210px 62px 74px 100px;
   align-items: center;
-  gap: 6px;
-  padding: 8px 12px;
-  border-bottom: 1px solid var(--owd-border);
+  column-gap: 8px;
+  padding: 0 8px;
+  border-bottom: 1px solid var(--owd-line);
+  background: var(--owd-panel);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
 }
-.owd-range {
-  flex: 1 1 auto;
-  accent-color: var(--owd-accent);
-  min-width: 120px;
+.owd .owd-scrubber {
+  position: relative;
+  grid-area: line;
+  height: 28px;
 }
-.owd-timeline-seq {
-  min-width: 110px;
+.owd .owd-segments {
+  position: absolute;
+  inset: 12px 0;
+  display: flex;
+}
+.owd .owd-segments > span {
+  min-width: 0;
+  border-radius: 1px;
+  background: color-mix(in srgb, var(--owd-tone) 72%, var(--owd-panel));
+}
+.owd .owd-segments > [data-tone="idle"] {
+  background: var(--owd-line-strong);
+}
+/* What has not happened yet at the moment on show */
+.owd .owd-ahead {
+  position: absolute;
+  inset-block: 10px;
+  right: 0;
+  background: var(--owd-panel);
+  opacity: 0.72;
+}
+.owd .owd-scrubber input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  appearance: none;
+  cursor: pointer;
+}
+.owd .owd-scrubber input:disabled {
+  cursor: default;
+}
+.owd .owd-scrubber input::-webkit-slider-runnable-track {
+  height: 28px;
+  background: none;
+}
+.owd .owd-scrubber input::-webkit-slider-thumb {
+  width: 6px;
+  height: 18px;
+  margin-top: 5px;
+  border: 0;
+  border-radius: 3px;
+  appearance: none;
+  background: var(--owd-ink);
+  box-shadow: 0 0 0 2px var(--owd-panel);
+}
+.owd .owd-scrubber input::-moz-range-track {
+  height: 28px;
+  background: none;
+}
+.owd .owd-scrubber input::-moz-range-thumb {
+  width: 6px;
+  height: 18px;
+  border: 0;
+  border-radius: 3px;
+  background: var(--owd-ink);
+  box-shadow: 0 0 0 2px var(--owd-panel);
+}
+.owd .owd-scrubber input:focus-visible {
+  border-radius: 5px;
+  outline-offset: 0;
+}
+.owd .owd-moment {
+  grid-area: text;
+  overflow: hidden;
+  padding-left: 6px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.owd .owd-moment-time {
+  grid-area: time;
+  color: var(--owd-muted);
   text-align: right;
-  color: var(--owd-subtle);
+  white-space: nowrap;
 }
-.owd-timeline-state {
-  padding: 8px 12px;
+.owd .owd-moment-place {
+  grid-area: place;
+  color: var(--owd-muted);
+  text-align: right;
+  white-space: nowrap;
 }
-.owd-timeline-state[data-live="true"] .owd-kv-value[data-status] {
-  color: var(--owd-status, inherit);
+.owd .owd-live {
+  display: flex;
+  grid-area: live;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 26px;
+  font-size: 12.5px;
+}
+.owd .owd-live:not(:disabled) {
+  border-color: transparent;
+  background: var(--owd-ink);
+  color: var(--owd-bg);
+}
+.owd .owd-live:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--owd-ink) 86%, var(--owd-bg));
+}
+.owd .owd-live:disabled {
+  border-color: transparent;
+  background: none;
+  color: var(--owd-muted);
+}
+.owd .owd-live:disabled::before {
+  width: 6px;
+  height: 6px;
+  border-radius: 9px;
+  background: var(--owd-muted);
+  content: "";
+}
+@container owd-panel (max-width: 860px) {
+  .owd .owd-timebar {
+    grid-template:
+      "play line line live" 36px
+      "text text time place" 26px / 28px minmax(0, 1fr) 66px 100px;
+  }
+  .owd :is(.owd-moment, .owd-moment-time, .owd-moment-place) {
+    align-self: start;
+  }
 }

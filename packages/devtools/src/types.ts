@@ -32,12 +32,17 @@ export type DevtoolsTheme = 'light' | 'dark' | 'system'
 export type StepPhase = NonNullable<Explanation['phase']>
 
 /**
- * Live facts of one step for the graph overlay: its stored `status` and, when known, its `phase`.
+ * Live facts of one step for the map: its stored `status` and, when known, its `phase`. `note`
+ * replaces the words beside the stop, for example `Done in 1.2 s` instead of `Done`. The times
+ * draw its bar.
  * @public
  */
 export interface StepStatusInfo {
   readonly status: StepStatus
   readonly phase?: StepPhase
+  readonly note?: string
+  readonly enteredAt?: number
+  readonly endedAt?: number
 }
 
 /**
@@ -49,7 +54,7 @@ export interface StepStatusInfo {
 export type StepStatusMap = Readonly<Record<string, StepStatusInfo>>
 
 /**
- * What a graph click reports: the step `id`, the run `path` of its wizard and the combined
+ * What selecting a stop reports: the step `id`, the run `path` of its wizard and the combined
  * `key` (`stepKey(path, id)`).
  * Mapped children carry their input index after the owning step, e.g. `['batch', '0']`.
  * @public
@@ -101,8 +106,8 @@ export interface RunSource {
 /**
  * The structural view of a `Mirror` the devtools read (`Mirror<P>` of any projection satisfies
  * it): the projected state (`null` before the first frame), its subscription and the frame
- * identity. Events, `explain` and the timeline need a run; a Mirror source shows the graph
- * (with `wizard` / `graph`) and the projected step facts.
+ * identity. Events, `explain` and the timeline need a run. A mirror shows the map (with `wizard`
+ * or `graph`) and the projected step facts.
  * @public
  */
 export interface MirrorSource {

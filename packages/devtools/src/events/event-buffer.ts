@@ -11,7 +11,7 @@ import type { RunSource } from '../types'
 
 const DEFAULT_MAX_EVENTS = 2_000
 
-interface EventBuffer {
+export interface EventBuffer {
   /** The current events, oldest first (at most `max`). */
   readonly events: readonly RunEvent[]
   subscribe(listener: () => void): () => void

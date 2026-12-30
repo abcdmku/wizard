@@ -1,18 +1,12 @@
 import { inspect } from '@openwizard/core/inspect'
 import { createMirror, createMirrorSource } from '@openwizard/core/mirror'
 import { createLocalTransport } from '@openwizard/core/testing'
-import { cleanup, fireEvent, render, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, expect, it } from 'vitest'
 import { type GraphSelection, overlayOf, StepInspector, WizardGraph } from '../src'
-import { readStep } from '../src/inspector/read-step'
 import { mappedParent, mappedProjection } from './mapped-fixture'
 
 afterEach(cleanup)
-
-const fact = (root: HTMLElement, key: string) =>
-  [...root.querySelectorAll<HTMLElement>('.owd-kv')]
-    .find((row) => row.querySelector('.owd-kv-key')?.textContent === key)
-    ?.querySelector('.owd-kv-value')?.textContent
 
 it('reads each child by index, preserving numeric authored ids and item-specific graph selection', async () => {
   const run = mappedParent.create({ names: ['ada', 'grace'] })
@@ -26,8 +20,8 @@ it('reads each child by index, preserving numeric authored ids and item-specific
     ['batch', '1'],
     ['batch', '1', '0'],
   ])
-  expect(overlay.statuses['batch/0/0/form']).toEqual({ status: 'active', phase: 'waiting' })
-  expect(overlay.statuses['batch/1/0/form']).toEqual({ status: 'active', phase: 'waiting' })
+  expect(overlay.statuses['batch/0/0/form']).toMatchObject({ status: 'active', phase: 'waiting' })
+  expect(overlay.statuses['batch/1/0/form']).toMatchObject({ status: 'active', phase: 'waiting' })
   expect(Object.keys(overlay.statuses).some((key) => key.includes('@each'))).toBe(false)
   const graph = inspect(mappedParent)
   const selected: GraphSelection[] = []
@@ -41,27 +35,25 @@ it('reads each child by index, preserving numeric authored ids and item-specific
       }}
     />,
   )
-  await waitFor(() =>
-    expect(
-      view.container.querySelector('[data-id="batch/1/0/form"] .owd-node-card'),
-    ).not.toBeNull(),
-  )
-  const form = view.container.querySelector('[data-id="batch/1/0/form"] .owd-node-card')
-  if (form === null) throw new Error('no indexed child form')
-  fireEvent.click(form)
+  // Each item is a row of its own, but it has no step record to select.
+  fireEvent.click(screen.getByRole('treeitem', { name: /^Item 1/ }))
+  expect(selected).toEqual([])
+  const forms = screen.getAllByRole('treeitem', { name: 'Form Waiting for input' })
+  expect(forms).toHaveLength(2)
+  fireEvent.click(forms[1] ?? view.container)
   expect(selected).toEqual([{ id: 'form', path: ['batch', '1', '0'], key: 'batch/1/0/form' }])
   await run.child('batch', 1).child('0').setInput('form', { confirmed: true })
-  view.rerender(<StepInspector source={run} step="form" path={['batch', '1', '0']} graph={graph} />)
-  expect(fact(view.container, 'phase')).toBe('waiting')
-  expect(fact(view.container, 'kind')).toBe('view')
-  expect(view.container.querySelector('.owd-json-pre')?.textContent).toContain('"confirmed": true')
-  expect(readStep(run, run.getSnapshot(), ['batch', '0', '0'], 'form').record?.input).toEqual({
-    confirmed: false,
-  })
+  const inspector = (index: string) => (
+    <StepInspector source={run} step="form" path={['batch', index, '0']} graph={graph} />
+  )
+  view.rerender(inspector('1'))
+  expect(view.container.textContent).toContain('Fill in the form and call run.next() to continue.')
+  expect(view.container.textContent).toContain('"confirmed": true')
+  view.rerender(inspector('0'))
+  expect(view.container.textContent).toContain('"confirmed": false')
   run.dispose()
-  expect(readStep(run, run.getSnapshot(), ['batch', '1', '0'], 'form').record?.input).toEqual({
-    confirmed: true,
-  })
+  view.rerender(inspector('1'))
+  expect(view.container.textContent).toContain('"confirmed": true')
 })
 
 it('reads indexed child arrays from a mirror without confusing the numeric nested flow id', async () => {
@@ -73,15 +65,19 @@ it('reads indexed child arrays from a mirror without confusing the numeric neste
   await run.start()
   await run.whenIdle()
   await run.child('batch', 1).child('0').setInput('form', { confirmed: true })
-  await waitFor(() =>
-    expect(
-      readStep(mirror, mirror.getSnapshot(), ['batch', '1', '0'], 'form').projected?.input,
-    ).toEqual({ confirmed: true }),
+  const { container } = render(
+    <StepInspector
+      source={mirror}
+      step="form"
+      path={['batch', '1', '0']}
+      graph={inspect(mappedParent)}
+    />,
   )
+  await waitFor(() => expect(container.textContent).toContain('"confirmed": true'))
   const overlay = overlayOf(mirror, mirror.getSnapshot())
-  expect(overlay.statuses['batch/1']).toEqual({ status: 'active' })
-  expect(overlay.statuses['batch/0/0/form']).toEqual({ status: 'active', phase: 'waiting' })
-  expect(overlay.statuses['batch/1/0/form']).toEqual({ status: 'active', phase: 'waiting' })
+  expect(overlay.statuses['batch/1']).toMatchObject({ status: 'active', phase: 'waiting' })
+  expect(overlay.statuses['batch/0/0/form']).toMatchObject({ status: 'active', phase: 'waiting' })
+  expect(overlay.statuses['batch/1/0/form']).toMatchObject({ status: 'active', phase: 'waiting' })
   mirror.dispose()
   source.dispose()
   run.dispose()

@@ -17,7 +17,7 @@ export const pipeline = defineWizard(
   {
     name: 'ingest-pipeline',
     description:
-      'Ingests rows, normalizes and enriches them, then stores them once a person approves.',
+      'Stores a batch after review. Low scores and missed approval deadlines send the batch to quarantine.',
     version: 2,
     context: z.object({
       source: z.string(),
@@ -34,17 +34,19 @@ export const pipeline = defineWizard(
       retry: { retries: 2, backoff: 800 },
     })
     const normalize = step({
+      description: 'Runs the normalizer and returns the number of rows it processed.',
       needs: { ingest },
       run: ({ needs, deps }) => deps.normalizer.run(needs.ingest.rows),
     })
     const enrich = step({
+      description: 'When enrichment is on, returns the enriched row count and a quality score.',
       needs: { ingest },
       run: ({ needs, deps }) => deps.enricher.run(needs.ingest.rows),
       when: ({ context }) => context.enrichment === 'on',
-      retry: { retries: 1, backoff: 1_200 }, // the fake enricher fails once → `retrying` in the graph
+      retry: { retries: 1, backoff: 1_200 }, // the fake enricher fails its first call
     })
     const gate = step({
-      description: 'Asks for approval unless enrichment ran and scored below 0.8.',
+      description: 'Quarantines scores below 0.8. Batches with enrichment off still need approval.',
       // The optional need lets the gate run when enrichment is switched off and skipped.
       needs: { normalize, enrich: { optional: enrich } },
       targets: ['approve', 'quarantine'],
@@ -54,12 +56,13 @@ export const pipeline = defineWizard(
           : 'quarantine',
     })
     const approve = step({
-      description: 'Waits two minutes for a reviewer. Its output names who approved.',
+      description: 'Waits up to two minutes for a reviewer to approve the batch.',
       waitFor: { 'review.approved': ({ payload }) => ({ done: payload }) },
       timeout: { after: '2m', next: 'quarantine' },
     })
     // A timed-out approval is skipped, so persist and done, which need it, are skipped too.
     const persist = step({
+      description: 'Writes both row counts to the warehouse, using zero for skipped enrichment.',
       needs: { approve, normalize, enrich: { optional: enrich } },
       run: ({ needs, deps }) =>
         deps.warehouse.write({
@@ -68,11 +71,12 @@ export const pipeline = defineWizard(
         }),
     })
     const quarantine = step({
-      description: 'Reports the quality score of a batch that was not stored.',
+      description: 'Skips storage and reports the quality score, or zero if enrichment was off.',
       needs: { enrich: { optional: enrich } },
       run: ({ needs }) => `quarantined (quality ${needs.enrich?.quality ?? 0})`,
     })
     const done = step({
+      description: 'Returns the original row count and the name of the reviewer who approved it.',
       needs: { ingest, approve, persist },
       run: ({ needs }) => `stored ${needs.ingest.rows} rows, approved by ${needs.approve.by}`,
     })
@@ -83,8 +87,13 @@ export const pipeline = defineWizard(
   },
 )
 
-/** Fake services that take real time (so the graph animates); `enricher` fails the first call. */
-export function makeDeps(delayMs = 900): Deps {
+/** Switches the page flips to break a service on purpose. */
+export interface Faults {
+  isEnrichmentDown: boolean
+}
+
+/** Fake services that take real time. The enricher fails its first call, and every call while down. */
+export function makeDeps(delayMs = 900, faults: Faults = { isEnrichmentDown: false }): Deps {
   let enrichCalls = 0
   const after = <T>(value: T): Promise<T> =>
     new Promise((resolve) => setTimeout(() => resolve(value), delayMs))
@@ -93,8 +102,10 @@ export function makeDeps(delayMs = 900): Deps {
     normalizer: { run: (rows) => after({ normalized: rows }) },
     enricher: {
       run: async (rows) => {
+        await after(undefined)
         enrichCalls += 1
-        if (enrichCalls === 1) throw new Error('enrichment service warming up (simulated)')
+        if (faults.isEnrichmentDown) throw new Error('enrichment service unavailable')
+        if (enrichCalls === 1) throw new Error('enrichment service is warming up')
         return after({ enriched: rows, quality: 0.9 })
       },
     },

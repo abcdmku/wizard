@@ -1,0 +1,152 @@
+/* One step. Every line keeps its place while the run moves. */
+.owd .owd-tools h3 {
+  flex: 1 1 0;
+  overflow: hidden;
+  margin-left: 3px;
+  color: var(--owd-ink);
+  font-size: 13.5px;
+  font-weight: 600;
+  letter-spacing: -0.008em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.owd .owd-step {
+  padding: 10px 12px 16px;
+}
+.owd .owd-step-now {
+  height: 20px;
+  overflow: hidden;
+  color: var(--owd-ink);
+  font-size: 14px;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.owd
+  .owd-step:is(
+    [data-state="failed"],
+    [data-state="waiting"],
+    [data-state="running"],
+    [data-state="retrying"]
+  )
+  .owd-step-now {
+  color: var(--owd-tone-text);
+}
+.owd .owd-step-why {
+  display: -webkit-box;
+  height: 38px;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.owd .owd-facts {
+  margin-top: 6px;
+}
+.owd .owd-facts > div {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  gap: 12px;
+  min-height: 26px;
+  padding-block: 3.5px;
+}
+.owd .owd-facts dt,
+.owd .owd-none {
+  color: var(--owd-muted);
+}
+.owd .owd-facts dd {
+  overflow-wrap: anywhere;
+  color: var(--owd-ink);
+  font-variant-numeric: tabular-nums;
+}
+/* The four lines about the state never wrap, because their words change. */
+.owd .owd-step-state + .owd-facts dd > :is(span, details:not([open]) > summary),
+.owd .owd-step-state + .owd-facts dd {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.owd .owd-problem {
+  color: color-mix(in srgb, var(--owd-bad) 82%, var(--owd-ink));
+}
+.owd .owd-problem pre {
+  max-height: 180px;
+  margin: 4px 0;
+  overflow: auto;
+  color: var(--owd-text);
+  white-space: pre-wrap;
+}
+.owd .owd-values {
+  display: grid;
+  gap: 10px;
+  margin-top: 8px;
+}
+@container owd-pane (min-width: 400px) {
+  .owd .owd-values {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.owd .owd-value {
+  display: grid;
+  grid-template: "label copy" 26px "box box" auto / minmax(0, 1fr) 26px;
+  align-items: center;
+}
+.owd .owd-value h4 {
+  color: var(--owd-muted);
+}
+.owd .owd-value .owd-icon {
+  width: 26px;
+  height: 24px;
+}
+.owd .owd-value .owd-svg {
+  width: 13px;
+  height: 13px;
+}
+.owd .owd-value-box {
+  grid-area: box;
+  height: 104px;
+  min-height: 60px;
+  padding: 7px 10px;
+  overflow: auto;
+  border: 1px solid var(--owd-line);
+  border-radius: var(--owd-radius);
+  background: var(--owd-panel);
+  color: var(--owd-ink);
+  resize: vertical;
+  scrollbar-width: thin;
+}
+.owd .owd-value-box > p {
+  color: var(--owd-muted);
+}
+.owd .owd-value-box pre {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.owd .owd-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+}
+.owd .owd-links li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.owd .owd-links .owd-state {
+  width: 13px;
+  height: 13px;
+}
+.owd .owd-links button {
+  text-decoration: underline;
+  text-decoration-color: var(--owd-line-strong);
+  text-underline-offset: 3px;
+}
+.owd .owd-links button:hover {
+  text-decoration-color: currentColor;
+}
+.owd .owd-links button:focus-visible {
+  outline-offset: 2px;
+}
+.owd .owd-links small {
+  color: var(--owd-muted);
+  font-size: 12px;
+}

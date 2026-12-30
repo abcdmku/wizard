@@ -6,8 +6,8 @@
  * @packageDocumentation
  */
 
-import type { StepStatus } from '@openwizard/core'
 import { runAtPath, snapshotChildren } from './children'
+import type { StepFacts } from './facts'
 import {
   type DevtoolsSource,
   isProjectedState,
@@ -20,6 +20,7 @@ import {
   type StepStatusMap,
   stepKey,
 } from './types'
+import { noteOf } from './words/step'
 
 /** Mutable accumulator shared by the walkers. */
 interface Collected {
@@ -33,8 +34,8 @@ interface Collected {
  * `ClientState` (its `steps`, recursing into `child` slices that are projected states) into a
  * `StepStatusMap`, and report the key of the current view (the deepest cursor) and live
  * `childPaths` for the graph. Mapped children use `[owner, String(index)]`. Phases come
- * from the projected state when it has them; for a run snapshot pass `phaseOf` (typically
- * `(path, id) => run.explain(id).phase` scoped to the child) to add them.
+ * from the projected state when it has them. For a run snapshot pass `phaseOf` (see
+ * `runPhaseReader`) to add them. Without it, only a retry and a waiting child are recognised.
  * @public
  */
 export function collectStatuses(
@@ -51,6 +52,34 @@ export function collectStatuses(
   return acc
 }
 
+/** What a stored record says about its step. A live run can add a `phase`. */
+export function statusInfo(
+  step: StepFacts,
+  livePhase: StepPhase | undefined = step.phase,
+): StepStatusInfo {
+  const isStuck = step.status === 'active' && childStatus(step) === 'halted'
+  // A child that halted needs a person, although the step that runs it is still active.
+  const phase = isStuck ? 'waiting' : (livePhase ?? storedPhase(step))
+  const note = isStuck ? 'Halted inside' : noteOf(step)
+  return {
+    status: step.status,
+    ...(phase === undefined ? {} : { phase }),
+    ...(note === undefined ? {} : { note }),
+    ...(step.enteredAt === undefined ? {} : { enteredAt: step.enteredAt }),
+    ...(step.endedAt === undefined ? {} : { endedAt: step.endedAt }),
+  }
+}
+
+/** The phases a record shows on its own, for a replayed state that no live run can explain. */
+function storedPhase(step: StepFacts): StepPhase | undefined {
+  if (step.status !== 'active') return undefined
+  if (step.retryAt !== undefined) return 'retrying'
+  return childStatus(step) === 'waiting' ? 'waiting' : undefined
+}
+
+const childStatus = ({ child }: StepFacts): unknown =>
+  typeof child === 'object' && child !== null && 'status' in child ? child.status : undefined
+
 function walkSnapshot(
   snapshot: SnapshotLike,
   path: readonly string[],
@@ -61,18 +90,15 @@ function walkSnapshot(
   for (const id of Object.keys(state.steps)) {
     const record = state.steps[id]
     if (record === undefined) continue
-    const phase = phaseOf?.(path, id)
-    acc.statuses[stepKey(path, id)] =
-      phase === undefined ? { status: record.status } : { status: record.status, phase }
+    acc.statuses[stepKey(path, id)] = statusInfo(record, phaseOf?.(path, id))
   }
   if (state.current !== null) acc.current = stepKey(path, state.current)
   for (const child of snapshotChildren(snapshot)) {
     const childPath =
       child.index === undefined ? [...path, child.step] : [...path, child.step, String(child.index)]
     acc.childPaths.push(childPath)
-    const status = childStatus(child.snapshot.state.status)
-    if (child.index !== undefined && status !== undefined)
-      acc.statuses[childPath.join('/')] = { status }
+    const item = itemStatus(child.snapshot.state.status)
+    if (child.index !== undefined && item !== undefined) acc.statuses[childPath.join('/')] = item
     walkSnapshot(child.snapshot, childPath, acc, phaseOf)
   }
 }
@@ -81,10 +107,7 @@ function walkProjected(state: ProjectedState, path: readonly string[], acc: Coll
   for (const id of Object.keys(state.steps)) {
     const step = state.steps[id]
     if (step === undefined) continue
-    acc.statuses[stepKey(path, id)] =
-      step.phase === undefined
-        ? { status: step.status }
-        : { status: step.status, phase: step.phase }
+    acc.statuses[stepKey(path, id)] = statusInfo(step)
     if (isProjectedState(step.child)) {
       const childPath = [...path, id]
       acc.childPaths.push(childPath)
@@ -95,8 +118,8 @@ function walkProjected(state: ProjectedState, path: readonly string[], acc: Coll
         if (!isProjectedState(child)) continue
         const childPath = [...path, id, String(index)]
         acc.childPaths.push(childPath)
-        const status = childStatus(child.status)
-        if (status !== undefined) acc.statuses[childPath.join('/')] = { status }
+        const item = itemStatus(child.status)
+        if (item !== undefined) acc.statuses[childPath.join('/')] = item
         walkProjected(child, childPath, acc)
       }
     }
@@ -115,19 +138,21 @@ export function runPhaseReader(
   return (path, id) => runAtPath(run, path)?.explain(id).phase
 }
 
-function childStatus(status: string): StepStatus | undefined {
+/** A mapped item has no step record. Its child run says where it stands. */
+function itemStatus(status: string): StepStatusInfo | undefined {
   switch (status) {
     case 'running':
+      return { status: 'active', phase: 'running' }
     case 'waiting':
-      return 'active'
+      return { status: 'active', phase: 'waiting' }
     case 'halted':
-      return 'failed'
+      return { status: 'failed' }
     case 'idle':
     case 'done':
     case 'failed':
     case 'cancelled':
     case 'compensating':
-      return status
+      return { status }
     default:
       return undefined
   }

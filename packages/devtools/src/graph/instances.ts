@@ -35,7 +35,7 @@ export function instanceGraph(
             id: index,
             kind: 'child',
             path: prefix,
-            label: `item ${index}`,
+            label: `Item ${index}`,
             hooks: [],
             child: node.child,
           })

@@ -1,7 +1,6 @@
 import { defineConfig } from 'tsdown'
 
-// The graph engine (`@xyflow/react`), the layout engine (`elkjs`) and React stay external: the
-// host app bundles them once. `dist/style.css` is assembled by `scripts/build-css.mjs`.
+// `scripts/build-css.mjs` writes `dist/style.css` afterwards.
 export default defineConfig({
   entry: ['src/index.ts'],
   format: ['esm', 'cjs'],
@@ -12,12 +11,5 @@ export default defineConfig({
   minify: false,
   clean: true,
   treeshake: true,
-  external: [
-    'react',
-    'react-dom',
-    'react/jsx-runtime',
-    '@openwizard/core',
-    '@xyflow/react',
-    /^elkjs(\/.*)?$/,
-  ],
+  external: ['react', 'react-dom', 'react/jsx-runtime', /^@openwizard\/core(\/.*)?$/],
 })

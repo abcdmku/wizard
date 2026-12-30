@@ -1,0 +1,70 @@
+/* The log. Rows have one height, so new ones never move the ones being read. */
+.owd .owd-log {
+  margin: 5px 2px 5px 6px;
+}
+.owd .owd-log li {
+  display: flex;
+  align-items: center;
+  border-radius: 6px;
+}
+.owd .owd-log [data-row] {
+  display: flex;
+  flex: 1 1 0;
+  gap: 10px;
+  align-items: center;
+  height: 100%;
+  padding-left: 7px;
+  overflow: hidden;
+  font-size: 12.5px;
+  text-align: left;
+  white-space: nowrap;
+}
+.owd .owd-log li:hover {
+  background: color-mix(in srgb, var(--owd-ink) 4%, transparent);
+}
+.owd .owd-log li:has([aria-current]) {
+  background: color-mix(in srgb, var(--owd-ink) 9%, transparent);
+}
+.owd .owd-log-time {
+  flex: none;
+  width: 58px;
+  color: var(--owd-muted);
+  font-variant-numeric: tabular-nums;
+}
+.owd .owd-log-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.owd .owd-log-path {
+  flex: none;
+  max-width: 40%;
+  margin-left: auto;
+  overflow: hidden;
+  color: var(--owd-muted);
+  text-overflow: ellipsis;
+}
+.owd .owd-log [data-failure] :is(.owd-log-text, strong) {
+  color: color-mix(in srgb, var(--owd-bad) 82%, var(--owd-ink));
+}
+.owd .owd-log [data-ahead] :is(.owd-log-text, .owd-log-time, .owd-log-path, strong) {
+  color: var(--owd-faint);
+  font-weight: 400;
+}
+.owd .owd-log .owd-icon {
+  width: 26px;
+  height: 24px;
+  margin-right: 4px;
+  opacity: 0;
+}
+.owd .owd-log .owd-icon .owd-svg {
+  width: 13px;
+  height: 13px;
+}
+.owd .owd-log li:is(:hover, :focus-within) .owd-icon {
+  opacity: 1;
+}
+@media (hover: none) {
+  .owd .owd-log .owd-icon {
+    opacity: 1;
+  }
+}
