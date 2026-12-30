@@ -126,6 +126,8 @@
 }
 :is(.flow-strip, .play-picker) .rails {
   --line-strong: var(--muted);
+  max-width: 100%;
+  height: auto;
 }
 
 .flow-back {
@@ -307,6 +309,20 @@
   }
   .flow-filter {
     flex-wrap: wrap;
+    gap: 10px;
+  }
+  .flow-filter .find-step {
+    height: 42px;
+    flex: 1;
+  }
+  .flow-filter fieldset {
+    order: 1;
+    width: 100%;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .flow-filter fieldset button {
+    height: 36px;
   }
   .flow-index section > header {
     display: block;
@@ -327,9 +343,22 @@
   .step-panel {
     top: auto;
     bottom: 8px;
-    height: 38vh;
+    height: 38dvh;
     background: var(--panel);
     box-shadow: 0 -10px 30px -12px rgb(0 0 0 / 0.3);
+  }
+  .step-panel h2 {
+    white-space: normal;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+  }
+  .flow-split .step-panel header {
+    min-height: 48px;
+    height: auto;
+    padding-block: 6px;
+  }
+  .flow-split .flow-row {
+    scroll-margin-bottom: calc(38dvh + 20px);
   }
   /* The overview waits below the map. Only a selected step covers part of it. */
   .step-panel[aria-label="Overview"] {

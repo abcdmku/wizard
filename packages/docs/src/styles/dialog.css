@@ -1,8 +1,11 @@
+html:has(dialog:modal) {
+  overflow: hidden;
+}
 /* Dialogs keep one size, so results arriving late never move what is being read. */
 :is(.search-dialog, .play-picker) {
   max-width: none;
   max-height: none;
-  margin: 12vh auto 0;
+  margin: 12dvh auto 0;
   overflow: hidden;
   border: 1px solid var(--line-strong);
   border-radius: 13px;
@@ -16,7 +19,7 @@ dialog::backdrop {
 }
 .search-dialog {
   width: min(620px, calc(100vw - 24px));
-  height: min(480px, 72vh);
+  height: min(480px, 72dvh);
 }
 .search-body {
   display: flex;
@@ -37,6 +40,9 @@ dialog::backdrop {
   flex: none;
   width: 16px;
   height: 16px;
+}
+.search-field button {
+  flex: none;
 }
 .search-field input {
   flex: 1;
@@ -129,7 +135,19 @@ dialog::backdrop {
 .search-body footer kbd:last-of-type {
   margin-left: 12px;
 }
-@media (max-width: 620px) {
+@media (max-width: 620px), (max-height: 500px) {
+  .search-dialog {
+    margin-top: 12px;
+    height: min(480px, 100dvh - 24px);
+  }
+  .search-field {
+    gap: 8px;
+    padding-inline: 12px 4px;
+  }
+  .search-results a {
+    min-height: 44px;
+    align-content: center;
+  }
   .search-body footer {
     display: none;
   }

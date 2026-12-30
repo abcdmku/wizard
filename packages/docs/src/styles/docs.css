@@ -94,11 +94,12 @@
 
 .pager {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
   margin-top: 72px;
 }
 .pager a {
+  overflow-wrap: anywhere;
   padding: 13px 16px;
   border: 1px solid var(--line);
   border-radius: 10px;

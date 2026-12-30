@@ -30,8 +30,15 @@ export function StageMap({
 }: StageMapProps) {
   const box = useRef<HTMLDivElement>(null)
   useEffect(() => {
-    const row = active && box.current?.querySelector(`[data-key="${CSS.escape(active)}"]`)
-    if (row) row.scrollIntoView({ block: 'nearest' })
+    // Follow playback inside the scrollable map only. On phones the map is part of the page.
+    const map = box.current
+    if (!active || !map || map.scrollHeight <= map.clientHeight) return
+    const row = map.querySelector(`[data-key="${CSS.escape(active)}"]`)
+    if (!row) return
+    const { top, bottom } = row.getBoundingClientRect()
+    const bounds = map.getBoundingClientRect()
+    if (top < bounds.top) map.scrollTop += top - bounds.top
+    else if (bottom > bounds.bottom) map.scrollTop += bottom - bounds.bottom
   }, [active])
   const point = ({ target }: SyntheticEvent) =>
     onPoint((target instanceof Element && target.closest('li')?.dataset.key) || null)

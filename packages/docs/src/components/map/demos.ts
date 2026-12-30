@@ -101,6 +101,7 @@ const demos = {
     context: { requestId: 'E-9', amount: 240 },
     deps: () => ({ notifier: { requestApproval: () => later(undefined) } }),
     events: { 'approval.decided': { approved: true, by: 'Grace' } },
+    eventLabels: { 'approval.decided': 'Approve' },
   },
   refund: {
     wizard: refund,

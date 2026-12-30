@@ -18,6 +18,8 @@ export interface FlowDemo {
   readonly forms?: Readonly<Record<string, Readonly<Record<string, unknown>>>>
   /** Payload for each event. */
   readonly events?: Readonly<Record<string, unknown>>
+  /** Short button labels for the interactive examples on the homepage. */
+  readonly eventLabels?: Readonly<Record<string, string>>
 }
 
 export interface FlowAction {
@@ -26,7 +28,7 @@ export interface FlowAction {
 }
 
 function duration(ms: number): string {
-  if (ms >= 3_600_000) return `${Math.round(ms / 3_600_000)} hours`
+  if (ms >= 3_600_000) return `${Math.round(ms / 3_600_000)}h`
   if (ms >= 60_000) return `${Math.round(ms / 60_000)} minutes`
   return `${Math.round(ms / 1000)} seconds`
 }
@@ -57,7 +59,7 @@ export function actionsFor(run: Live, demo: FlowDemo, now: number, advance: (ms:
     if (wait.kind === 'event')
       for (const event of wait.events) {
         const send = () => void Reflect.apply(run.send, run, [event, demo.events?.[event] ?? {}])
-        actions.push({ label: `Send ${event}`, run: send })
+        actions.push({ label: demo.eventLabels?.[event] ?? `Send ${event}`, run: send })
       }
     if ('deadline' in wait && typeof wait.deadline === 'number') {
       const left = wait.deadline - now

@@ -31,6 +31,8 @@ pnpm check:docs
 
 The first command type-checks the snippets, runs their tests, checks internal links and builds every page. The second checks the export tables, the imports in code fences and the root quickstart.
 
+After building the site, run `pnpm test:docs-ui` from the repository root to test touch controls, layout and scrolling in Chromium. Install the browser once with `pnpm exec playwright install chromium`. To check WebKit too, install it with `pnpm exec playwright install webkit` and run `pnpm test:docs-ui --browser=webkit`.
+
 While you write, run one check at a time:
 
 ```sh

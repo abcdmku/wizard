@@ -1,5 +1,5 @@
 import { useRouter } from '@tanstack/react-router'
-import { Search } from 'lucide-react'
+import { Search, X } from 'lucide-react'
 import { type KeyboardEvent, useEffect, useId, useRef, useState } from 'react'
 import { type SearchGroup, START, searchText, searchTitles } from '../lib/search'
 
@@ -101,7 +101,7 @@ export function SearchDialog() {
         onClick={(event) => event.target === dialog.current && close()}
       >
         <div className="search-body">
-          <label className="search-field">
+          <div className="search-field">
             <Search aria-hidden="true" />
             <input
               value={query}
@@ -110,15 +110,17 @@ export function SearchDialog() {
               aria-controls={`${id}-list`}
               aria-activedescendant={hits[active] ? `${id}-${active}` : undefined}
               aria-label="Search documentation"
-              placeholder="Search pages, flows and text"
+              placeholder="Search docs and flows"
               onChange={(event) => {
                 setQuery(event.target.value)
                 setActive(0)
               }}
               onKeyDown={press}
             />
-            <kbd>Esc</kbd>
-          </label>
+            <button type="button" className="site-tool" aria-label="Close search" onClick={close}>
+              <X aria-hidden="true" />
+            </button>
+          </div>
           <div className="search-results" id={`${id}-list`} role="listbox" ref={list}>
             {groups.map(({ title, hits }) => (
               // biome-ignore lint/a11y/useSemanticElements: a fieldset cannot sit in a listbox

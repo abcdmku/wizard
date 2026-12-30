@@ -49,8 +49,10 @@ export function SiteHeader({ currentSlug, menu }: SiteHeaderProps) {
 
   // The menu is for narrow screens. Do not leave it open when the window grows.
   useEffect(() => {
-    const wide = window.matchMedia('(min-width: 1001px)')
-    const onChange = () => dialog.current?.close()
+    const wide = window.matchMedia('(width > 860px)')
+    const onChange = () => {
+      if (wide.matches) dialog.current?.close()
+    }
     wide.addEventListener('change', onChange)
     return () => wide.removeEventListener('change', onChange)
   }, [])
@@ -82,12 +84,16 @@ export function SiteHeader({ currentSlug, menu }: SiteHeaderProps) {
         </button>
       </div>
       <dialog ref={dialog} className="menu" aria-label="Menu">
-        <button type="button" className="site-tool" onClick={close} aria-label="Close menu">
-          <X aria-hidden="true" />
-        </button>
+        <div className="menu-bar">
+          <SiteName onClick={close} />
+          <button type="button" className="site-tool" onClick={close} aria-label="Close menu">
+            <X aria-hidden="true" />
+          </button>
+        </div>
         {/* biome-ignore lint/a11y/useKeyWithClickEvents: Enter on a link also fires click */}
         <nav className="menu-links" aria-label="Site" onClick={close}>
           <MainLinks currentSlug={currentSlug} />
+          <a href={site.repositoryUrl}>GitHub</a>
         </nav>
         {menu?.(close)}
       </dialog>

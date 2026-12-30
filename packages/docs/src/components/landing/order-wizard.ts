@@ -71,4 +71,5 @@ export const orderDemo: FlowDemo = {
   context: { orderId: 'order-1042', amount: 129.5 },
   deps: createServices,
   events: { 'order.approved': { by: 'dana' } },
+  eventLabels: { 'order.approved': 'Approve' },
 }

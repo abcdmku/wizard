@@ -10,16 +10,34 @@
   padding-block: clamp(64px, 7.5vw, 104px);
   padding-inline: max(var(--gutter), calc((100% - var(--page)) / 2 + var(--gutter)));
 }
-.hero::before {
+.hero-backdrop {
   position: absolute;
   z-index: -1;
-  inset: 0 0 -90px;
-  background: url("/brand/curves.svg") center / cover no-repeat;
+  inset: 0 0 -135px;
+  overflow: clip;
+  pointer-events: none;
   mask-image:
-    linear-gradient(90deg, transparent 46%, black 69%),
-    linear-gradient(black calc(100% - 90px), transparent);
+    linear-gradient(110deg, transparent 42%, black 66%),
+    linear-gradient(black calc(100% - 135px), transparent);
   mask-composite: intersect;
-  content: "";
+}
+.hero-art {
+  height: 100%;
+  background: url("/brand/curves.svg") right 88% / max(115%, 1000px) auto no-repeat;
+}
+@keyframes sweep {
+  to {
+    transform: translateY(270px);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: scroll(root)) {
+    .hero-art {
+      animation: sweep linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0px 900px;
+    }
+  }
 }
 .hero h1 {
   max-width: 10.4em;
@@ -45,15 +63,25 @@
 }
 @media (max-width: 800px) {
   .hero {
-    padding-block: 48px clamp(100px, 22vw, 145px);
+    padding-block: clamp(36px, 8vw, 56px) clamp(152px, 40vw, 232px);
   }
-  .hero::before {
+  .hero-backdrop {
     top: auto;
-    height: clamp(230px, 52vw, 380px);
-    background-position: right 86%;
+    bottom: -128px;
+    height: clamp(334px, 76vw, 430px);
     mask-image:
-      linear-gradient(115deg, transparent 24%, black 77%),
-      linear-gradient(transparent, black 55%, black calc(100% - 90px), transparent);
+      linear-gradient(160deg, transparent 12%, black 46%),
+      linear-gradient(transparent, black 30%, black calc(100% - 128px), transparent);
+  }
+  .hero-art {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: max(158%, 740px);
+    height: auto;
+    aspect-ratio: 16 / 9;
+    background-size: cover;
+    mask-image: linear-gradient(transparent, black 14%);
   }
   .hero h1 {
     font-size: clamp(29px, 8.7vw, 52px);
@@ -92,6 +120,15 @@
   }
   .install code {
     font-size: 13px;
+  }
+}
+@media (max-width: 365px) {
+  .hero-actions {
+    display: grid;
+  }
+  .install {
+    justify-content: space-between;
+    padding-left: 14px;
   }
 }
 
@@ -158,13 +195,11 @@
   line-height: 1.55;
 }
 .cells a > code {
-  overflow: hidden;
   margin-top: auto;
   padding-top: 20px;
   color: var(--text);
   font: 450 12.5px var(--font-mono);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 .cells-small a {
   padding: 20px 24px;
@@ -235,6 +270,9 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
+}
+.failure .log {
+  min-height: 100px;
 }
 
 .review-body {
@@ -321,7 +359,8 @@
     height: auto;
   }
   .failure .example > section {
-    height: 480px;
+    min-height: 494px;
+    height: auto;
   }
   .cells {
     grid-template-columns: minmax(0, 1fr);
@@ -334,5 +373,17 @@
   }
   .site-footer > div {
     grid-column: 1 / -1;
+  }
+}
+@media (max-width: 480px) {
+  .tabs button {
+    padding-inline: 4px;
+    font-size: 13px;
+  }
+  .cells a {
+    padding: 20px;
+  }
+  .review .flow-note {
+    display: none;
   }
 }

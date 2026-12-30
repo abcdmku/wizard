@@ -23,21 +23,19 @@ export function captionFor({
   refunded?: boolean
   action?: string | undefined
 }): string {
-  if (phase === 'dead') return 'The process stopped. Resume the order from its last saved step.'
+  if (phase === 'dead') return 'Resume the order from its last saved step.'
   if (phase === 'halted')
     return action
-      ? `One step needs your approval to run again. Select ${action} to continue.`
+      ? `Select ${action} to finish the interrupted step.`
       : 'One step needs your approval to run again.'
-  if (phase === 'waiting')
-    return 'Payment received. Approve the order to ship it, or skip 48 hours to see the refund.'
+  if (phase === 'waiting') return 'Approve to ship the order, or skip 48 hours for a refund.'
   if (phase === 'done' && refunded) return 'Approval timed out. The payment was refunded.'
   if (phase === 'done')
     return wasStopped
       ? 'The order shipped, and the card was charged once.'
-      : 'The order shipped. Run it again and stop the process during the payment.'
-  if (wasStopped)
-    return 'The order resumed from saved progress. The bank recognizes the same payment.'
-  return 'Stop the process during payment, then resume it to see how the order recovers.'
+      : 'Order shipped. Try stopping the next run during payment.'
+  if (wasStopped) return 'Order resumed. The bank recognizes the original payment.'
+  return 'Stop the process during payment, then resume the order.'
 }
 
 /** A real run beside its code. The reader can stop the process and resume from the snapshot. */
@@ -150,7 +148,9 @@ function Bar({ time, kind, text, clock, span }: BarProps) {
           />
         )}
       </span>
-      <span className="flow-note">{text}</span>
+      <span className="flow-note" title={text}>
+        {kind === 'waiting' ? 'Waiting' : text}
+      </span>
     </>
   )
 }

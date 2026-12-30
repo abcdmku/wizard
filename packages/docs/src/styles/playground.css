@@ -169,7 +169,7 @@
 /* Examples */
 .play-picker {
   width: min(680px, calc(100vw - 24px));
-  max-height: 78vh;
+  max-height: 78dvh;
   overflow-y: auto;
 }
 .play-picker-head {
@@ -229,7 +229,8 @@
   }
   .play-stage-controls {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
   }
   .play-stage-controls input {
     order: -1;
@@ -237,6 +238,10 @@
   }
   .play-stage-controls > .button {
     min-width: 0;
+    min-height: 40px;
+    padding-inline: 6px;
+    height: auto;
+    white-space: normal;
   }
   .play-stage-code {
     grid-column: 1 / -1;
@@ -252,12 +257,29 @@
   .play-code-back {
     display: inline-flex;
   }
+  .play-code-panel {
+    height: calc(100dvh - var(--header));
+  }
   .play[data-view="run"] .play-code-panel,
   .play[data-view="code"] :is(.play-stage, .play-story, .play-stop-panel) {
     display: none;
   }
-  .play-code-panel {
-    height: calc(100dvh - var(--header));
+  .play-code-bar {
+    height: auto;
+    flex-wrap: wrap;
+    row-gap: 6px;
+  }
+  .play-code-file {
+    min-height: 42px;
+    padding-inline: 10px;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+  .play .play-code-run {
+    margin-bottom: 6px;
+  }
+  .play-sender textarea {
+    font-size: 16px;
   }
   .play-code-back {
     flex: none;
@@ -266,5 +288,8 @@
   .play-picker li button {
     grid-template-columns: minmax(0, 1fr);
     gap: 8px;
+  }
+  .play-stage-map .flow-note {
+    display: none;
   }
 }
