@@ -1,5 +1,5 @@
 /** `<TenantManager>`: who may call the API, with which scopes, and the keys they sign in with. */
-import type { OpenAPIDocument, Tenant, TenantStatus } from '@openwizard/http'
+import type { OpenAPIDocument, TenantStatus } from '@openwizard/http'
 import { type CSSProperties, type ReactElement, useMemo, useState } from 'react'
 import type { DevtoolsTheme } from '../../types'
 import { IconButton } from '../../ui/IconButton'
@@ -7,7 +7,7 @@ import { Root } from '../../ui/Root'
 import { operationsOf, scopesIn, tenantAPIIn } from '../api-document'
 import { type AdminConnection, useCall } from '../connection'
 import { Chip, Find, Pills, Problem, Row, Screen, Split } from '../parts'
-import { useLoad } from '../use-load'
+import { useList } from '../use-load'
 import { Onboarding, type Start } from './Onboarding'
 import { TenantDetail } from './TenantDetail'
 import { TENANT_STATE, TENANT_STATES, tenantAPI } from './tenant-api'
@@ -49,20 +49,14 @@ export function TenantScreen({
   const [status, setStatus] = useState<TenantStatus | ''>('')
   const [picked, setPicked] = useState<string>()
   const [start, setStart] = useState<Start>()
-  const list = useLoad(path, api.tenants)
+  const list = useList(path, api.tenants)
   const words = find.trim().toLowerCase()
-  const shown = (list.data ?? []).filter(
+  const shown = list.all.filter(
     (one) =>
       (status === '' || one.status === status) &&
       `${one.name} ${one.id}`.toLowerCase().includes(words),
   )
   const selected = shown.find((one) => one.id === picked) ?? shown[0]
-  const put = (next: Tenant) =>
-    list.replace((all) =>
-      all.some((one) => one.id === next.id)
-        ? all.map((one) => (one.id === next.id ? next : one))
-        : [next, ...all],
-    )
 
   if (start !== undefined)
     return (
@@ -72,7 +66,7 @@ export function TenantScreen({
         scopes={scopes}
         operations={operations}
         baseUrl={connection.baseUrl}
-        onTenant={put}
+        onTenant={list.put}
         onLeave={(tenant) => {
           setStart(undefined)
           if (tenant === undefined) return
@@ -154,7 +148,7 @@ export function TenantScreen({
             scopes={scopes}
             operations={operations}
             canWrite={canWrite}
-            onChange={put}
+            onChange={list.put}
             onOnboard={setStart}
           />
         )}

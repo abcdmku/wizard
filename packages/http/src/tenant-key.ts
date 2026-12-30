@@ -50,7 +50,11 @@ export function createKeyScopeProvider<P = never>(
         try {
           await store.touchKey(keyId, now)
         } catch (error) {
-          await onError?.(error, { keyId })
+          try {
+            await onError?.(error, { keyId })
+          } catch {
+            // The key is good, so a failing observer does not turn the request away either.
+          }
         }
       }
       const { service, tenant } = owner

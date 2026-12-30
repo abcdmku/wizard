@@ -40,10 +40,11 @@ const runs = new Map<string, Run<typeof fulfilment>>()
 const orders = createHTTP(fulfilment, {
   auth,
   runs: {
-    get: ({ runId }) => runs.get(runId),
-    create: ({ input }) => {
+    // A key of one tenant never finds the order of another, even with its id.
+    get: ({ tenantId, runId }) => runs.get(`${tenantId}/${runId}`),
+    create: ({ tenantId, input }) => {
       const run = fulfilment.create(input)
-      runs.set(run.id, run)
+      runs.set(`${tenantId}/${run.id}`, run)
       return run
     },
   },
@@ -56,6 +57,7 @@ const orders = createHTTP(fulfilment, {
   receive: {
     events: ['payment.captured'],
     secret: `whsec_${btoa('the payment provider signs with this')}`,
+    // The provider sends back the tenant and the order that the charge was made for.
     resolve: ({ envelope }) => runs.get(envelope.subject ?? ''),
   },
 })

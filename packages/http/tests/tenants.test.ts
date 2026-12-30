@@ -297,5 +297,8 @@ describe('createKeyScopeProvider', () => {
     touchKey.mockRejectedValueOnce(new Error('read only'))
     expect((await read(key)).status).toBe(404)
     expect(onKeyError).toHaveBeenCalledWith(expect.any(Error), { keyId })
+    touchKey.mockRejectedValueOnce(new Error('read only'))
+    onKeyError.mockRejectedValueOnce(new Error('no log either'))
+    expect((await read(key)).status).toBe(404)
   })
 })

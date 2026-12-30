@@ -7,10 +7,18 @@ beforeAll(seed)
 afterEach(cleanup)
 
 const press = async (name: string) => fireEvent.click(await screen.findByRole('button', { name }))
+const ask = (method: string, path: string, token: string | null, body?: unknown) =>
+  api.fetch(
+    new Request(`https://orders.example.com${path}`, {
+      method,
+      headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    }),
+  )
 const isDisabled = (name: string) =>
   screen.getByRole<HTMLButtonElement>('button', { name }).disabled
 
-it('onboards a tenant whose key then opens the orders', async () => {
+it('onboards a tenant whose key then opens its own orders only', async () => {
   render(<App />)
   expect(await screen.findByRole('article', { name: 'Acme' })).toBeTruthy()
   await press('Onboard a tenant')
@@ -19,17 +27,16 @@ it('onboards a tenant whose key then opens the orders', async () => {
   await screen.findByRole('form', { name: 'Service' })
   fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Reporting' } })
   fireEvent.click(screen.getByLabelText(/orders:create/))
+  fireEvent.click(screen.getByLabelText(/orders:read/))
   await press('Add the service')
   await press('Issue the key')
   const key = (await screen.findByText(/^owk_/)).textContent
-  const order = await api.fetch(
-    new Request('https://orders.example.com/api/orders', {
-      method: 'POST',
-      headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' },
-      body: JSON.stringify({ sku: 'lamp', quantity: 1 }),
-    }),
-  )
-  expect(order.status).toBe(201)
+  const made = await ask('POST', '/api/orders', key, { sku: 'lamp', quantity: 1 })
+  expect(made.status).toBe(201)
+  const order = `/api/orders/${(await made.json()).data.instanceId}`
+  expect((await ask('GET', order, key)).status).toBe(200)
+  // The admin has every scope, but belongs to Acme.
+  expect((await ask('GET', order, 'admin')).status).toBe(404)
 })
 
 it('shows the subscribers, and lets support read without changing anything', async () => {
