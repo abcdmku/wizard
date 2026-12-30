@@ -6,13 +6,12 @@ import type { watchCase } from './recorder'
 export interface RuntimeCase {
   wizard: AnyWizardDefinition
   title: string
-  /** Optional comparison of the inputs and expected service attempts in a family of cases. */
-  example?: {
+  /** The inputs shared by a group of cases and the expected result of this case. */
+  example: {
     inputs: Record<string, string>
     note: string
-    attempts: boolean[]
     outcome: string
-  }
+  } & ({ attempts: boolean[] } | { when: string })
   run(): Promise<string>
 }
 

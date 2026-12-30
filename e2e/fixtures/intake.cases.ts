@@ -35,11 +35,33 @@ function intake(
   decision: IntakeResult['decision'],
   edit?: IntakeViewStepId,
 ): RuntimeCase {
+  const field = edit?.replace(/[A-Z]/g, (c) => ` ${c.toLowerCase()}`)
+  const approved = decision === 'approved'
   return {
     wizard: intakeFlow,
     title: edit
-      ? `Reopen ${edit.replace(/[A-Z]/g, (c) => ` ${c.toLowerCase()}`)} and repeat the risk check`
+      ? `Reopen ${field} and repeat the risk check`
       : `${legalStructure}, ${path}, ${source}, ${decision}`,
+    example: {
+      inputs: {
+        Path: edit ? 'Reopened' : path,
+        Business: legalStructure === 'incorporated' ? 'Company' : 'Sole trader',
+        'Risk checks': edit ? '2' : '1',
+      },
+      note: edit
+        ? 'Editing a form starts a fresh risk check. A late rejection from the old check must be ignored.'
+        : {
+            standard: 'Six months of trading and a 19% revenue drop require standard financials.',
+            hardship: 'A 20% revenue drop moves this application to hardship review.',
+            appeal: 'With only five months of trading, the applicant must provide an appeal.',
+          }[path],
+      when:
+        field ??
+        (source === 'automatic'
+          ? `Risk check ${approved ? 'passes' : 'fails'}`
+          : `Reviewer ${approved ? 'approves' : 'rejects'}`),
+      outcome: edit ? 'Rechecked · approved' : approved ? 'Approved' : 'Rejected',
+    },
     async run() {
       const jobs: string[] = []
       const run = intakeFlow.create(applicant, {

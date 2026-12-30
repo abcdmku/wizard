@@ -16,6 +16,16 @@ for (const count of [0, 1, 5]) {
   cases.push({
     wizard: batch,
     title: `Convert ${count} ${count === 1 ? 'item' : 'items'}, preserve order and sum`,
+    example: {
+      inputs: {
+        Batch: `${count} ${count === 1 ? 'item' : 'items'}`,
+        Parallel: String(Math.min(count, 2)),
+        Restart: 'No',
+      },
+      note: 'Each item doubles in value. Up to two conversions can run together, and results keep their input order.',
+      when: count ? 'Converted' : 'Empty batch',
+      outcome: `Total of ${count * (count + 1)}`,
+    },
     async run() {
       const items = Array.from({ length: count }, (_, n) => ({ id: String(n), value: n + 1 }))
       let concurrent = 0
@@ -54,6 +64,12 @@ for (const count of [0, 1, 5]) {
 cases.push({
   wizard: batch,
   title: 'Restart after partial failure, retry just the failed item',
+  example: {
+    inputs: { Batch: '2 items', Parallel: '2', Restart: 'Yes' },
+    note: 'Item B finishes before A fails. The saved result survives the restart.',
+    when: 'Retry A',
+    outcome: 'Total of 14 · B kept',
+  },
   async run() {
     const items = [
       { id: 'a', value: 2 },
@@ -111,15 +127,51 @@ function* pipelineInputs() {
 for (const { score, action, fetchFailures, enrichFailures } of pipelineInputs()) {
   const automatic = action === 'automatic'
   const quality = score === undefined ? 'no enrichment' : `quality ${score}`
-  const stages = [`Source attempt ${Math.min(3, fetchFailures + 1)}`]
+  const attempt = Math.min(3, fetchFailures + 1)
+  const stages = [`Source attempt ${attempt}`]
   if (score !== undefined && fetchFailures < 3) {
     stages.push(`enrich attempt ${Math.min(2, enrichFailures + 1)}`)
   }
   if (!action.startsWith('halt')) stages.push(quality)
   stages.push(action)
+  const gate = score === undefined || score >= 0.8
+  const stored = action === 'approve' || (automatic && gate)
+  const stopped = action.startsWith('halt')
+  const enrichment =
+    score === undefined || fetchFailures === 3
+      ? 'Off'
+      : enrichFailures === 0
+        ? 'First try'
+        : enrichFailures === 1
+          ? 'Retry'
+          : 'Halted'
+  const reviewResult =
+    action === 'approve' ? ' · approved' : action === 'expire' ? ' · timeout' : ''
   cases.push({
     wizard: automatic ? pipeline : review,
     title: stages.join(', '),
+    example: {
+      inputs: {
+        Quality: stopped ? 'No score' : score === undefined ? 'Off' : score.toFixed(2),
+        Enrichment: enrichment,
+        Gate: stopped ? 'Stopped' : !gate ? 'Hold' : automatic ? 'Auto' : 'Review',
+      },
+      note: stopped
+        ? 'Exhausting retries stops the pipeline before any warehouse write.'
+        : !gate
+          ? 'Quality below 0.80 sends all seven rows to quarantine.'
+          : automatic
+            ? 'A score of at least 0.80 or disabled enrichment allows the warehouse write.'
+            : 'A reviewer has two minutes to approve the write. Unapproved rows go to quarantine.',
+      when: automatic ? '7 rows' : `Fetch ${attempt}${reviewResult}`,
+      outcome: stopped
+        ? action === 'halt source'
+          ? 'Source halted'
+          : 'Enrichment halted'
+        : stored
+          ? '7 rows stored'
+          : '7 rows quarantined',
+    },
     async run() {
       const scheduler = createTestScheduler()
       const writes: string[] = []
@@ -189,7 +241,6 @@ for (const { score, action, fetchFailures, enrichFailures } of pipelineInputs())
         }
         const result = await run.awaitOutcome()
         check(result.status === 'done', 'Expected completed pipeline')
-        const stored = action === 'approve' || (automatic && (score === undefined || score >= 0.8))
         const expected = stored
           ? `stored 7 rows${automatic ? '' : ', approved by Lee'}`
           : `quarantined (quality ${score ?? 0})`
@@ -212,6 +263,16 @@ for (const requestId of ['demo', '']) {
     title: requestId
       ? 'Valid request, echo request ID'
       : 'Empty request ID, reject before starting',
+    example: {
+      inputs: {
+        ID: requestId || 'Empty',
+        Validation: requestId ? 'Valid' : 'Invalid',
+        Starts: requestId ? 'Yes' : 'No',
+      },
+      note: 'The probe checks the request ID before starting a run. A valid response echoes the same ID.',
+      when: 'Submit',
+      outcome: requestId ? 'Accepted · demo' : 'Request ID required',
+    },
     async run() {
       const response = await runDeploymentProbe({ requestId })
       if (!requestId) {

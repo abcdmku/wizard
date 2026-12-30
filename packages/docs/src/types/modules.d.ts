@@ -49,7 +49,7 @@ declare module 'virtual:flows' {
       title: string
       module: string
       index: number
-      example?: import('../../../../e2e/types').RuntimeCase['example']
+      example: import('../../../../e2e/types').RuntimeCase['example']
     }[]
     /** Number of routes the planner found through the declared choices. */
     readonly routes: number

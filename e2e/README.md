@@ -59,7 +59,9 @@ The [planner](../scripts/lib/flow-paths.mjs) follows parallel steps together, re
 
 ## Add a case
 
-Create `e2e/fixtures/<feature>.cases.ts` and default-export an array of [RuntimeCase](./types.ts) objects. Each one has the imported `wizard`, a unique `title` and an async `run()` that returns a short result. Use [check](./check.ts) for assertions and dispose the runs you create in `finally`.
+Create `e2e/fixtures/<feature>.cases.ts` and default-export an array of [RuntimeCase](./types.ts) objects. Each one has the imported `wizard`, a unique `title`, an `example` and an async `run()` that returns a short result. Use [check](./check.ts) for assertions and dispose the runs you create in `finally`.
+
+The docs group cases by `example.inputs`. Use the same three column names in the same order throughout a flow. Give each group a short `note` explaining the rule. For each case, pair the expected `outcome` with either a `when` describing the scenario or an `attempts` array where `true` means the attempt succeeded.
 
 - Copy the [greeting and invoice cases](./fixtures/basics.cases.ts) for a first case or a retry.
 - Use [matrix](./matrix.ts) for every combination of a few inputs, as the [intake cases](./fixtures/intake.cases.ts) do.

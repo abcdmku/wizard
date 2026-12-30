@@ -1,6 +1,6 @@
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { expect, test } from '@playwright/test'
+import { expect, type Page, test } from '@playwright/test'
 
 // Test the static artifact with or without the GitHub Pages subpath, without a dev server.
 const root = 'packages/docs/dist/client'
@@ -88,6 +88,36 @@ test('refund tests compare limits, run the selected attempt and verify all three
   expect(await tests.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
 })
 
+for (const entry of readdirSync(join(root, 'flows'), { withFileTypes: true })) {
+  if (!entry.isDirectory()) continue
+  test(`${entry.name} exposes every case through its input comparison`, async ({ page }) => {
+    await page.goto(`flows/${entry.name}/#tests`)
+    const panel = page.locator('#tests')
+    const count = Number.parseInt(await panel.getByRole('heading').innerText(), 10)
+    const choices = panel.locator('.case-inputs button')
+    await expect(choices.first()).toBeVisible()
+    const seen = new Set<string>()
+    for (const choice of await choices.all()) {
+      await choice.tap()
+      await expect(choice).toHaveAttribute('aria-pressed', 'true')
+      const rows = panel.locator('.case-item button')
+      await expect(rows.first()).toBeVisible()
+      const scenarios = await rows.locator('.case-when').allTextContents()
+      expect(new Set(scenarios).size).toBe(scenarios.length)
+      for (const title of await rows.evaluateAll((items) => items.map((item) => item.ariaLabel))) {
+        expect(title).toBeTruthy()
+        seen.add(title ?? '')
+      }
+      expect(await panel.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
+    }
+    expect(seen.size).toBe(count)
+    await panel
+      .getByRole('button', { name: count === 1 ? 'Run test' : 'Run all', exact: true })
+      .tap()
+    await expect(panel.getByRole('status')).toHaveText(`${count} passed`)
+  })
+}
+
 test('a missing suite never counts as a passing case', async ({ page }) => {
   await page.route('**/assets/basics.cases-*.js', (route) => route.abort())
   await page.goto('flows/01-hello/#tests')
@@ -97,10 +127,27 @@ test('a missing suite never counts as a passing case', async ({ page }) => {
   await expect(tests).toContainText('Reload the page')
 })
 
-test('large suites can find and run one real example', async ({ page }) => {
-  await page.goto('flows/11-order-workflow/')
+async function pauseScripts(page: Page) {
+  let release!: () => void
+  const paused = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  await page.route('**/assets/*.js', async (route) => {
+    await paused
+    await route.fallback()
+  })
+  return release
+}
+
+test('large suites accept a filter as soon as the controls are ready', async ({ page }) => {
+  const release = await pauseScripts(page)
+  await page.goto('flows/11-order-workflow/', { waitUntil: 'commit' })
   const tests = page.getByRole('region', { name: '17 test cases' })
+  await expect(tests.getByRole('searchbox')).toBeDisabled()
+  await expect(tests.getByRole('button', { name: 'Run all' })).toBeDisabled()
+  release()
   await tests.getByRole('searchbox').fill('4 payment outages')
+  await expect(tests.getByRole('button', { name: 'Run 1', exact: true })).toBeEnabled()
   await tests.getByRole('button', { name: /Run 4 payment outages/ }).tap()
   await expect(tests).toContainText('Order failed. Performed release r1')
   await expect(tests).toContainText('1 passed')
@@ -108,6 +155,7 @@ test('large suites can find and run one real example', async ({ page }) => {
 
 test('all four tabs fit and the map leaves the demo controls tappable', async ({ page }) => {
   await page.goto('./')
+  await expect(page.getByRole('heading', { name: 'Failures you can rely on' })).toBeVisible()
   const tabs = page.getByRole('tablist')
   expect(await tabs.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
   await tabs.getByRole('tab', { name: 'Time out' }).tap()
@@ -153,16 +201,20 @@ for (const route of ['flows/fulfillment/', 'playground/']) {
   })
 }
 
+test('the wide artwork continues behind the demo without a horizontal fade', async ({ page }) => {
+  await page.setViewportSize({ width: 2500, height: 1290 })
+  await page.goto('./')
+  const backdrop = page.locator('.hero-backdrop')
+  await expect(backdrop).toHaveCSS('mask-image', 'none')
+  const bounds = await backdrop.evaluate((el) => el.getBoundingClientRect().bottom)
+  const demo = await page.locator('.run-window .frame').evaluate((el) => el.getBoundingClientRect())
+  expect(bounds).toBeGreaterThan(demo.top + demo.height / 2)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(2500)
+})
+
 test('the background moves slower than the page and respects reduced motion', async ({ page }) => {
   // Scroll the prerendered page before the client is ready, as on a slow connection.
-  let release!: () => void
-  const paused = new Promise<void>((resolve) => {
-    release = resolve
-  })
-  await page.route('**/assets/*.js', async (route) => {
-    await paused
-    await route.fallback()
-  })
+  const release = await pauseScripts(page)
   await page.goto('./', { waitUntil: 'commit' })
   const art = page.locator('.hero-art')
   const drift = () =>

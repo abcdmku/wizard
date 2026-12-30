@@ -17,6 +17,21 @@ function dungeon(size: number, scenario: (typeof scenarios)[number]): RuntimeCas
   return {
     wizard: dungeonFlow,
     title: `${size} players, ${rematch ? 'rematch after' : 'reconnect during'} ${scenario}`,
+    example: {
+      inputs: { Party: `${size} players`, Event: rematch ? 'Rematch' : 'Reconnect', Seed: '42' },
+      note: rematch
+        ? 'Every player must vote. The new room keeps the seed and clears ready votes.'
+        : 'The party returns to the same phase. The key stays bound to its original owner.',
+      when: {
+        lobby: 'Lobby',
+        ready: 'Ready',
+        generated: 'Room built',
+        exploration: 'Exploring',
+        victory: 'Victory',
+        defeat: 'Defeat',
+      }[scenario],
+      outcome: rematch ? 'Fresh lobby' : 'Resumed · key protected',
+    },
     async run() {
       const roster = Array.from({ length: size }, (_, i) => ({ id: `p${i}`, name: `Player ${i}` }))
       const scheduler = createTestScheduler()

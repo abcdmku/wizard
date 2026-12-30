@@ -12,7 +12,7 @@ export function Hero() {
     if (!layer || CSS.supports('animation-timeline: scroll(root)')) return
     const reduced = matchMedia('(prefers-reduced-motion: reduce)')
     const update = () => {
-      const offset = Math.max(0, Math.min(window.scrollY, 900)) * 0.3
+      const offset = Math.max(0, Math.min(window.scrollY, 600)) * 0.3
       layer.style.transform = `translateY(${offset}px)`
     }
     const sync = () => {

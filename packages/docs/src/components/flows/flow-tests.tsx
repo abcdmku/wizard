@@ -1,5 +1,15 @@
 import type { FlowEntry } from 'virtual:flows'
-import { ArrowUpRight, Check, CircleAlert, LoaderCircle, Play, Search, X } from 'lucide-react'
+import { useHydrated } from '@tanstack/react-router'
+import {
+  ArrowRight,
+  ArrowUpRight,
+  Check,
+  CircleAlert,
+  LoaderCircle,
+  Play,
+  Search,
+  X,
+} from 'lucide-react'
 import { useEffect, useId, useRef, useState } from 'react'
 import type { RuntimeCase } from '../../../../../e2e/types'
 import { site } from '../../lib/site'
@@ -27,9 +37,8 @@ async function runCase(item: Case): Promise<Result> {
 }
 
 function groupInputs(cases: readonly Case[]) {
-  const groups = new Map<string, { example: NonNullable<Case['example']>; items: Case[] }>()
+  const groups = new Map<string, { example: Case['example']; items: Case[] }>()
   for (const item of cases) {
-    if (!item.example) return []
     const key = JSON.stringify(item.example.inputs)
     const group = groups.get(key)
     if (group) group.items.push(item)
@@ -40,7 +49,7 @@ function groupInputs(cases: readonly Case[]) {
 
 export function FlowTests({ cases, routes }: Pick<FlowEntry, 'cases' | 'routes'>) {
   const id = useId()
-  const [groups] = useState(() => groupInputs(cases))
+  const hydrated = useHydrated()
   const [choice, setChoice] = useState(0)
   const [query, setQuery] = useState('')
   const [running, setRunning] = useState<Case>()
@@ -54,11 +63,21 @@ export function FlowTests({ cases, routes }: Pick<FlowEntry, 'cases' | 'routes'>
     [],
   )
 
+  const filter = query.trim().toLowerCase()
+  const matches = filter
+    ? cases.filter(({ title, example }) =>
+        [
+          title,
+          ...Object.values(example.inputs),
+          'when' in example ? example.when : '',
+          example.outcome,
+        ].some((value) => value.toLowerCase().includes(filter)),
+      )
+    : cases
+  const groups = groupInputs(matches)
   const selected = groups[choice]
   const example = selected?.example
-  const filter = query.trim().toLowerCase()
-  const matches = filter ? cases.filter((item) => item.title.toLowerCase().includes(filter)) : cases
-  const shown = selected?.items ?? matches
+  const shown = selected?.items ?? []
   const failed = [...results.values()].filter((result) => !result.passed).length
   const first = cases[0]
   if (!first) return null
@@ -102,11 +121,27 @@ export function FlowTests({ cases, routes }: Pick<FlowEntry, 'cases' | 'routes'>
             )}
           </p>
         </div>
+        {cases.length > 8 && (
+          <label className="case-search">
+            <Search aria-hidden="true" />
+            <input
+              type="search"
+              aria-label="Filter test cases"
+              placeholder="Filter test cases"
+              disabled={!hydrated}
+              value={query}
+              onChange={(event) => {
+                setQuery(event.target.value)
+                setChoice(0)
+              }}
+            />
+          </label>
+        )}
         <button
           type="button"
           className="button"
           onClick={() => run(matches)}
-          disabled={Boolean(running) || !matches.length}
+          disabled={!hydrated || Boolean(running) || !matches.length}
         >
           <Play aria-hidden="true" fill="currentColor" />
           {filter ? `Run ${matches.length}` : cases.length === 1 ? 'Run test' : 'Run all'}
@@ -129,6 +164,7 @@ export function FlowTests({ cases, routes }: Pick<FlowEntry, 'cases' | 'routes'>
                   type="button"
                   className="case-columns"
                   aria-pressed={choice === index}
+                  disabled={!hydrated}
                   onClick={() => setChoice(index)}
                 >
                   {Object.entries(sample.inputs).map(([label, value]) => (
@@ -148,27 +184,18 @@ export function FlowTests({ cases, routes }: Pick<FlowEntry, 'cases' | 'routes'>
           </div>
         )}
         <div className="case-list">
-          {example ? (
+          {example && (
             <div className="case-row case-labels">
-              <span>Attempts</span>
-              <span>Expected for {Object.values(example.inputs)[0]}</span>
+              <span>{'attempts' in example ? 'Attempts' : 'Scenario'}</span>
+              <span>
+                {'attempts' in example
+                  ? `Expected for ${Object.values(example.inputs)[0]}`
+                  : 'Expected outcome'}
+              </span>
             </div>
-          ) : (
-            cases.length > 8 && (
-              <label className="case-search">
-                <Search aria-hidden="true" />
-                <input
-                  type="search"
-                  aria-label="Filter test cases"
-                  placeholder="Filter test cases"
-                  value={query}
-                  onChange={(event) => setQuery(event.target.value)}
-                />
-              </label>
-            )
           )}
           {!shown.length && <p>No cases match this filter.</p>}
-          {shown.map((item, index) => {
+          {shown.map((item) => {
             const result = results.get(item)
             const busy = running === item
             const status = busy
@@ -184,27 +211,29 @@ export function FlowTests({ cases, routes }: Pick<FlowEntry, 'cases' | 'routes'>
                   type="button"
                   className="case-row"
                   onClick={() => run([item])}
-                  aria-label={`${status} ${item.title}`}
-                  disabled={Boolean(running)}
+                  aria-label={`${status} ${item.title}. ${item.example.outcome}`}
+                  disabled={!hydrated || Boolean(running)}
                 >
-                  {item.example ? (
-                    <>
-                      <span className="case-attempts" aria-hidden="true">
-                        {item.example.attempts.map((ok, i) => (
-                          // biome-ignore lint/suspicious/noArrayIndexKey: attempts are identified by their position in the sequence.
-                          <span key={i} data-ok={ok}>
-                            {ok ? <Check /> : <X />}
-                          </span>
-                        ))}
-                      </span>
-                      <span>{item.example.outcome}</span>
-                    </>
+                  {'attempts' in item.example ? (
+                    <span
+                      className="case-attempts"
+                      data-count={item.example.attempts.length}
+                      aria-hidden="true"
+                    >
+                      {item.example.attempts.map((ok, i) => (
+                        // biome-ignore lint/suspicious/noArrayIndexKey: attempts are identified by their position in the sequence.
+                        <span key={i} data-ok={ok}>
+                          {ok ? <Check /> : <X />}
+                        </span>
+                      ))}
+                    </span>
                   ) : (
-                    <>
-                      <span className="case-number">{String(index + 1).padStart(2, '0')}</span>
-                      <span>{item.title}</span>
-                    </>
+                    <span className="case-when">
+                      {item.example.when}
+                      <ArrowRight aria-hidden="true" />
+                    </span>
                   )}
+                  <span>{item.example.outcome}</span>
                   <span className="case-action" aria-hidden="true">
                     {busy ? (
                       <LoaderCircle />

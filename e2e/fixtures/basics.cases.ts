@@ -18,6 +18,12 @@ const cases: RuntimeCase[] = [
   {
     wizard: hello,
     title: 'Greet a person by name',
+    example: {
+      inputs: { Name: 'Ada', Step: 'Greet', Input: 'Text' },
+      note: 'The greeting uses the name supplied when the run starts.',
+      when: 'Start',
+      outcome: 'Hello, Ada!',
+    },
     async run() {
       const result = await hello.run({ name: 'Ada' })
       check(result.status === 'done' && result.output === 'Hello, Ada!', 'Incorrect greeting')
@@ -33,6 +39,15 @@ for (const failures of [0, 1, 2, 3, 4]) {
       failures === 4
         ? 'Recover manually after exhausting retries'
         : `Post on attempt ${failures + 1}`,
+    example: {
+      inputs: { Retry: failures === 4 ? 'Manual' : 'Auto', Invoice: 'INV-7', Amount: '120' },
+      note:
+        failures === 4
+          ? 'After four failed calls, an operator retries the same invoice with the original key.'
+          : 'The ledger retries after 200, 400 and 800 ms. Every call uses the same invoice key.',
+      attempts: Array.from({ length: failures + 1 }, (_, i) => i === failures),
+      outcome: failures === 4 ? 'Posted on manual retry' : `Posted on try ${failures + 1}`,
+    },
     async run() {
       const scheduler = createTestScheduler()
       const keys: string[] = []
@@ -92,9 +107,23 @@ for (const failures of [0, 1, 2, 3, 4]) {
 
 const services = ['flight', 'hotel', 'car', 'payment']
 for (const failure of [undefined, ...services]) {
+  const stage = failure ?? 'payment'
+  const reservations = services.slice(0, services.indexOf(stage))
   cases.push({
     wizard: bookTrip,
     title: failure ? `Roll back after a ${failure} failure` : 'Confirm all reservations and charge',
+    example: {
+      inputs: { Stage: stage, Reserved: String(reservations.length), Total: '900' },
+      note: reservations.length
+        ? `If this step fails, cancel in reverse order. First cancel the ${reservations.at(-1)}.`
+        : 'The flight is the first reservation. A failure leaves nothing to cancel.',
+      when: failure ? 'Failure' : 'Charged',
+      outcome: !failure
+        ? 'Trip confirmed'
+        : reservations.length
+          ? `Cancel ${[...reservations].reverse().join(' → ')}`
+          : 'No reservations',
+    },
     async run() {
       const calls: string[] = []
       function request(service: string) {
@@ -139,10 +168,27 @@ for (const failure of [undefined, ...services]) {
 }
 
 for (const version of ['v1', 'EUR', 'USD', 'migrate'] as const) {
-  for (const decision of ['approved', 'rejected', 'expired']) {
+  for (const [decision, when, outcome] of [
+    ['approved', 'Kim approves', 'Approved'],
+    ['rejected', 'Kim rejects', 'Rejected'],
+    ['expired', 'No reply', 'Expires at 48h'],
+  ] as const) {
     cases.push({
       wizard: version === 'v1' ? approval : approvalV2,
       title: `${version === 'migrate' ? 'Migrate v1 to EUR' : `Resume ${version}`}, ${decision}`,
+      example: {
+        inputs: {
+          Snapshot: version === 'migrate' ? 'v1 → v2' : version === 'v1' ? 'v1' : `v2 ${version}`,
+          Amount: version === 'v1' ? '250' : `250 ${version === 'migrate' ? 'EUR' : version}`,
+          Limit: '48h',
+        },
+        note:
+          version === 'migrate'
+            ? 'Migration adds EUR to the saved request and keeps the original deadline.'
+            : 'Resuming after three hours leaves 45 hours to decide. No second request is sent.',
+        when,
+        outcome,
+      },
       async run() {
         const context = { requestId: '42', amount: 250 }
         const requests: string[] = []
@@ -207,7 +253,12 @@ for (const version of ['v1', 'EUR', 'USD', 'migrate'] as const) {
 }
 
 for (const early of [true, false]) {
-  for (const outcome of ['captured', 'failed', 'cancelled', 'expired']) {
+  for (const [outcome, when, expected] of [
+    ['captured', 'Captured', 'Paid once'],
+    ['failed', 'Declined', 'Insufficient funds'],
+    ['cancelled', 'Cancelled', 'Late payment refused'],
+    ['expired', early ? 'Buffer expires' : 'No payment', 'Expires after 30 min'],
+  ] as const) {
     cases.push({
       wizard: checkout,
       title:
@@ -216,6 +267,18 @@ for (const early of [true, false]) {
             ? 'A buffered payment expires before review ends'
             : 'No payment for 30 minutes'
           : `${early ? 'During review' : 'After review'}, ${outcome}`,
+      example: {
+        inputs: {
+          Timing: early ? 'Early' : 'Late',
+          Review: early ? 'In progress' : 'Complete',
+          Buffer: early ? '10 min' : 'None',
+        },
+        note: early
+          ? 'An early payment stays in the inbox for ten minutes. Cancellation takes effect immediately.'
+          : 'The payment window lasts 30 minutes after review. A cancelled order refuses late payments.',
+        when,
+        outcome: expected,
+      },
       async run() {
         const scheduler = createTestScheduler()
         const orderId = 'o-1'
@@ -273,6 +336,12 @@ for (const warehouse of ['east', 'west'] as const) {
     cases.push({
       wizard: order,
       title: `Ship from the ${warehouse} warehouse via ${wire ? 'parent commands' : 'the child run'}`,
+      example: {
+        inputs: { Warehouse: warehouse, Order: 'o-2', Total: '30' },
+        note: 'The parent charges once before the child ships. Both ways of choosing a warehouse return the same tracking number.',
+        when: wire ? 'Parent command' : 'Child run',
+        outcome: `Tracking o-2-${warehouse}`,
+      },
       async run() {
         const calls: string[] = []
         const run = order.create(

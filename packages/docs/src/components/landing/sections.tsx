@@ -125,7 +125,7 @@ export function Failures() {
   return (
     <section className="band">
       <div className="band-head">
-        <h2>Failure handling you can run</h2>
+        <h2>Failures you can rely on</h2>
         <p>Four real wizards with a broken service. Run one and follow what happens.</p>
       </div>
       <div className="tabs" role="tablist" aria-label="Kinds of failure" ref={tabs}>

@@ -11,23 +11,27 @@
   padding-inline: max(var(--gutter), calc((100% - var(--page)) / 2 + var(--gutter)));
 }
 .hero-backdrop {
+  /* Leave room for the tapered ends and the full parallax travel behind the demo. */
+  --overhang: 660px;
+  --art-width: clamp(920px, 112vw, 2650px);
   position: absolute;
   z-index: -1;
-  inset: 0 0 -135px;
+  inset: 0 0 calc(-1 * var(--overhang));
   overflow: clip;
   pointer-events: none;
-  mask-image:
-    linear-gradient(110deg, transparent 42%, black 66%),
-    linear-gradient(black calc(100% - 135px), transparent);
-  mask-composite: intersect;
 }
 .hero-art {
-  height: 100%;
-  background: url("/brand/curves.svg") right 88% / max(115%, 1000px) auto no-repeat;
+  position: absolute;
+  right: 0;
+  /* Anchor the first tip just below the top of the demo as the artwork scales. */
+  top: min(0px, 100% - var(--overhang) + 50px - var(--art-width) * 950 / 1920);
+  width: var(--art-width);
+  aspect-ratio: 1920 / 1250;
+  background: url("/brand/curves.svg") center / contain no-repeat;
 }
 @keyframes sweep {
   to {
-    transform: translateY(270px);
+    transform: translateY(180px);
   }
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -35,7 +39,7 @@
     .hero-art {
       animation: sweep linear both;
       animation-timeline: scroll(root);
-      animation-range: 0px 900px;
+      animation-range: 0px 600px;
     }
   }
 }
@@ -49,7 +53,7 @@
   letter-spacing: -0.048em;
 }
 .hero p {
-  max-width: min(32em, 53vw);
+  max-width: min(32em, 50vw);
   margin-top: 22px;
   color: var(--muted);
   font-size: clamp(16px, 1.4vw, 18px);
@@ -67,22 +71,13 @@
     padding-block: clamp(36px, 8vw, 56px) clamp(152px, 40vw, 232px);
   }
   .hero-backdrop {
+    --art-width: max(154vw, 660px);
     top: auto;
-    bottom: -128px;
-    height: clamp(334px, 76vw, 430px);
-    mask-image:
-      linear-gradient(160deg, transparent 12%, black 46%),
-      linear-gradient(transparent, black 30%, black calc(100% - 128px), transparent);
+    height: calc(var(--overhang) + clamp(206px, 76vw - 128px, 302px));
+    mask-image: linear-gradient(transparent, black 100px);
   }
   .hero-art {
-    position: absolute;
-    right: 0;
-    bottom: 0;
-    width: max(158%, 740px);
-    height: auto;
-    aspect-ratio: 16 / 9;
-    background-size: cover;
-    mask-image: linear-gradient(transparent, black 14%);
+    top: calc(100% - var(--overhang) + 128px - var(--art-width) * 1080 / 1920);
   }
   .hero h1 {
     font-size: clamp(32px, 10vw, 52px);

@@ -17,6 +17,20 @@ for (const express of [false, true]) {
       cases.push({
         wizard: checkoutWizard,
         title: `${express ? 'Express' : 'Standard'} shipping, ${failures ? 'retry stock, ' : ''}${outcome}`,
+        example: {
+          inputs: {
+            Shipping: express ? 'Express' : 'Standard',
+            Total: '45',
+            'Stock retry': '400 ms',
+          },
+          note: 'Stock must be reserved before payment. A declined charge releases the reservation.',
+          when:
+            failures === 2
+              ? 'No stock'
+              : `${failures ? 'Retry' : 'First try'} · ${decline ? 'declined' : 'paid'}`,
+          outcome:
+            failures === 2 ? 'Payment skipped' : decline ? 'Stock released' : 'Receipt issued',
+        },
         async run() {
           const scheduler = createTestScheduler()
           let attempts = 0
@@ -87,6 +101,12 @@ for (const capture of [true, false]) {
     title: capture
       ? 'Payment captured, child creates a shipping label'
       : 'Payment expired, no shipment',
+    example: {
+      inputs: { Payment: capture ? 'Captured' : 'Expired', Cart: 'cart-42', Window: '15 min' },
+      note: 'The audit finishes while the order waits for payment. Only a captured payment starts the shipping workflow.',
+      when: capture ? 'Paid in time' : 'No callback',
+      outcome: capture ? 'Label and receipt issued' : 'No shipping label',
+    },
     async run() {
       const scheduler = createTestScheduler()
       const labels: string[] = []
@@ -135,13 +155,36 @@ for (const capture of [true, false]) {
   })
 }
 
+const orderResults = {
+  shipped: ['Shipped', 'Tracking received'],
+  pending: ['No callback', 'Paid · pending after 24h'],
+  declined: ['Declined', 'Release stock'],
+  'shipment rejected': ['No carrier', 'Refund and release stock'],
+  exhausted: ['All tries fail', 'Release stock'],
+} as const
+
 for (const failures of [0, 1, 2, 3, 4]) {
   const outcomes =
-    failures === 4 ? ['exhausted'] : ['shipped', 'pending', 'declined', 'shipment rejected']
+    failures === 4
+      ? (['exhausted'] as const)
+      : (['shipped', 'pending', 'declined', 'shipment rejected'] as const)
   for (const outcome of outcomes) {
     cases.push({
       wizard: orderWorkflow,
       title: `${failures} payment ${failures === 1 ? 'outage' : 'outages'}, ${outcome}`,
+      example: {
+        inputs: {
+          Outages: `${failures} ${failures === 1 ? 'outage' : 'outages'}`,
+          'Charge tries': String(Math.min(failures + 1, 4)),
+          Total: '35',
+        },
+        note:
+          failures === 4
+            ? 'After four failed charges, the order releases stock without requesting shipment.'
+            : 'A payment outage can trigger up to three retries. A hard decline ends the order immediately.',
+        when: orderResults[outcome][0],
+        outcome: orderResults[outcome][1],
+      },
       async run() {
         const scheduler = createTestScheduler()
         const actions: string[] = []

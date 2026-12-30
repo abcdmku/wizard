@@ -139,10 +139,72 @@ async function deliver(trigger: Trigger, decision: Decision) {
   }
 }
 
+const responses = {
+  'normal transit': [
+    'Transit',
+    'On time',
+    'Track',
+    'Arrival completes the delivery. Dispatch can also cancel it.',
+  ],
+  'pickup expires': [
+    'Pickup',
+    '30 min',
+    'Review',
+    'A missed pickup needs manager approval within 15 minutes.',
+  ],
+  'transit expires': [
+    'Transit',
+    '120 min',
+    'Review',
+    'A missed arrival needs manager approval within 15 minutes.',
+  ],
+  P3: [
+    'P3',
+    'Low',
+    'Reroute',
+    'A fresh low severity fault triggers a reroute. The new transit window lasts two hours.',
+  ],
+  P2: ['P2', 'Medium', 'Queue', 'A fresh medium severity fault enters the dispatch queue.'],
+  P1: [
+    'P1',
+    'Medium',
+    'Page',
+    'After 15 seconds, this fault stops assignments and alerts dispatch.',
+  ],
+  P0: [
+    'P0',
+    'High',
+    'Stop',
+    'An emergency stop alerts dispatch and a manager. The manager has 15 minutes to respond.',
+  ],
+} as const
+const decisions: Record<Decision, [string, string]> = {
+  approve: ['Approve', 'Resume and deliver'],
+  decline: ['Decline', 'Cancel delivery'],
+  'approval expires': ['No reply', 'Cancel after 15 min'],
+  arrive: ['Arrival', 'Mark complete'],
+  'reroute expires': ['Route expires', 'Cancel delivery'],
+  resolve: ['Resolve', 'Resume and deliver'],
+  reroute: ['Reroute', 'Deliver on new route'],
+  complete: ['Complete', 'Mark complete'],
+  cancel: ['Cancel', 'Stop delivery'],
+  rescore: ['Rescore', 'No duplicate actions'],
+}
+
 export default (Object.keys(scenarios) as Trigger[]).flatMap((trigger) =>
   scenarios[trigger].map((decision) => ({
     wizard: deliveryFlow,
     title: `${trigger}, ${decision}`,
+    example: {
+      inputs: {
+        Trigger: responses[trigger][0],
+        Condition: responses[trigger][1],
+        Action: responses[trigger][2],
+      },
+      note: responses[trigger][3],
+      when: decisions[decision][0],
+      outcome: decisions[decision][1],
+    },
     run: () => deliver(trigger, decision),
   })),
 ) satisfies RuntimeCase[]

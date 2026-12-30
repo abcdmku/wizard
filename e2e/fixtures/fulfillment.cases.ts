@@ -29,6 +29,51 @@ const routes = [
   'order shipped',
 ] as const
 type Route = (typeof routes)[number] | 'readiness failed'
+const outcomesByRoute = {
+  'cancel order': ['Customer cancels', 'Void and release'],
+  'review rejected': ['Fraud rejected', 'Void and release'],
+  'review timeout': ['Review expires', 'Void and release'],
+  'capture retries exhausted': ['4 capture errors', 'Void and release'],
+  'capture failure': ['Capture declined', 'Void and release'],
+  'capture timeout': ['Capture expires', 'Void and release'],
+  'shipment failure': ['Carrier declines', 'Cancel, refund and release'],
+  'shipment timeout': ['Shipping expires', 'Cancel, refund and release'],
+  'early carrier callback': ['Early callback', 'Ship once · TRACK-1'],
+  'order shipped': ['Carrier accepts', 'Ship once · TRACK-1'],
+} as const
+
+function comparison(
+  payment: Outcome,
+  stock: Outcome,
+  stockFirst: boolean,
+  route: Route,
+): RuntimeCase['example'] {
+  const ready = route !== 'readiness failed'
+  const neither = payment === 'timeout' && stock === 'timeout'
+  const [when, outcome] = ready
+    ? outcomesByRoute[route]
+    : ([
+        `Pay ${payment} · stock ${stock}`,
+        payment === 'success'
+          ? 'Void payment'
+          : stock === 'success'
+            ? 'Release stock'
+            : 'Stop before review',
+      ] as const)
+  return {
+    inputs: {
+      First: neither ? 'Neither' : stockFirst ? 'Stock' : 'Payment',
+      Replies: neither ? 'None' : payment === 'timeout' || stock === 'timeout' ? 'One' : 'Both',
+      Review: ready ? 'Start' : 'Skip',
+    },
+    note: ready
+      ? 'Both partners confirmed. A failure before capture voids the payment. A shipping failure requires a refund.'
+      : 'Both partners must confirm within two minutes. Only completed reservations or authorizations need to be reversed.',
+    when,
+    outcome,
+  }
+}
+
 const failureCodes: Partial<Record<Route, string>> = {
   'review rejected': 'FRAUD_REJECTED',
   'review timeout': 'FRAUD_REVIEW_TIMEOUT',
@@ -51,6 +96,7 @@ function* orders(): Generator<RuntimeCase> {
           yield {
             wizard: fulfillmentFlow,
             title: `${pair.join(', ')}, ${route}`,
+            example: comparison(payment, stock, stockFirst, route),
             run: () => fulfill(payment, stock, stockFirst, route),
           }
         }

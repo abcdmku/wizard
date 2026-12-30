@@ -72,7 +72,9 @@
   line-height: 1.35;
 }
 .case-columns {
-  grid-template-columns: 18px 1fr 1.45fr 1fr;
+  grid-template-columns: 18px minmax(0, 1fr) minmax(0, 1.17fr) minmax(0, 1fr);
+  overflow-wrap: anywhere;
+  padding-block: 6px;
 }
 .case-columns > :first-child {
   grid-column: 2;
@@ -124,16 +126,13 @@
   font-size: 13px;
   text-wrap: pretty;
 }
-.case-list {
-  --attempts: 108px;
-}
 .case-row {
-  grid-template-columns: 24px minmax(0, 1fr) 32px;
+  grid-template-columns: 36% minmax(0, 1fr) 32px;
   padding-block: 7px;
   overflow-wrap: anywhere;
 }
-.case-inputs + .case-list .case-row {
-  grid-template-columns: var(--attempts) minmax(0, 1fr) 32px;
+.case-row.case-labels > :last-child {
+  grid-column: 2 / -1;
 }
 .case-labels {
   color: var(--muted);
@@ -192,12 +191,19 @@
 .case-action .lucide-loader-circle {
   animation: spin 1s linear infinite;
 }
-.case-number {
-  font: 450 12px var(--font-mono);
+.case-when {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
   color: var(--muted);
+  text-align: left;
 }
-.case-item:first-child {
-  border-top: 0;
+.case-when svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  color: var(--run);
 }
 .case-item p {
   padding: 0 20px 14px;
@@ -208,7 +214,10 @@
   display: flex;
   gap: 10px;
   align-items: center;
-  padding-inline: 20px;
+  margin-left: auto;
+  padding-inline: 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
   background: var(--panel);
 }
 .case-search svg {
@@ -217,7 +226,7 @@
 }
 .case-search input {
   min-width: 0;
-  height: 48px;
+  height: 38px;
   flex: 1;
   font-size: 16px;
 }
@@ -240,8 +249,23 @@
     padding-inline: 14px;
     min-height: 0;
   }
-  .case-list {
-    --attempts: 90px;
+}
+@media (max-width: 620px) {
+  .flow-tests > header {
+    flex-wrap: wrap;
+    row-gap: 14px;
+  }
+  .case-search {
+    order: 1;
+    width: 100%;
+  }
+  .case-attempts:is([data-count="4"], [data-count="5"]) svg {
+    width: 15px;
+    height: 15px;
+    padding: 2px;
+  }
+  .case-attempts:is([data-count="4"], [data-count="5"]) > span + span::before {
+    width: 4px;
   }
 }
 @media (max-width: 380px) {
@@ -260,8 +284,11 @@
   .case-labels {
     font-size: 12px;
   }
-  .case-list {
-    --attempts: 78px;
+  .case-inputs button > :is(:first-child, :nth-child(3)) {
+    font-size: 13px;
+  }
+  .case-attempts[data-count="5"] > span + span::before {
+    width: 3px;
   }
   .case-attempts > span + span::before {
     width: 8px;

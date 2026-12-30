@@ -26,7 +26,7 @@ The site opens at `http://localhost:3000`.
 
 Open a flow and select its test count, or link directly to `/flows/refund/#tests`. Each row runs a real [end-to-end case](../../e2e/README.md) with simulated services. The browser loads the matching fixture module on the first run. A test passes when the workflow behaves as expected, including when it should halt.
 
-The refund [fixture](../../e2e/fixtures/orders.cases.ts) supplies the inputs, expected attempts and outcome shown for each request. The site groups cases with the same inputs. Other flows can use the same optional `example` field or just supply their test titles.
+Select an input row to compare the cases that share those inputs. For example, the [refund cases](../../e2e/fixtures/orders.cases.ts) show which payment attempts succeed or fail. The [fulfillment cases](../../e2e/fixtures/fulfillment.cases.ts) show what to undo if a carrier declines a shipment or a payment times out. **Run all** runs every input group. Filtering narrows both the comparison and the set of cases to run.
 
 ## Check a change
 
