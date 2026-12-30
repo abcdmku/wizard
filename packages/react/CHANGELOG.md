@@ -1,5 +1,12 @@
 # @openwizard/react
 
+## 0.1.0-next.2
+
+### Patch Changes
+
+- Updated dependencies [7049d40]
+  - @openwizard/core@0.1.0-next.2
+
 ## 0.1.0-next.1
 
 ### Minor Changes
