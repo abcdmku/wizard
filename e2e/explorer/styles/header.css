@@ -1,0 +1,230 @@
+.top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding-inline: 16px;
+  border-bottom: 1px solid var(--line);
+}
+.brand {
+  display: grid;
+  flex: none;
+  color: var(--ink);
+}
+.mark-start {
+  fill: var(--bg);
+}
+.crumbs {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  margin-left: 6px;
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.crumb {
+  color: var(--muted);
+}
+.crumb:hover {
+  color: var(--ink);
+}
+.crumb-slash {
+  color: var(--line-strong);
+}
+.crumbs h1 {
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 550;
+  letter-spacing: -0.006em;
+  text-overflow: ellipsis;
+}
+.search-button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 210px;
+  height: 30px;
+  padding: 0 6px 0 9px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.search-button span {
+  flex: 1;
+}
+.search-button:hover {
+  border-color: var(--line-strong);
+  color: var(--ink);
+}
+
+/* The View menu */
+.menu {
+  position: fixed;
+  inset: 44px 16px auto auto;
+  width: 336px;
+  max-width: calc(100vw - 24px);
+  max-height: calc(100dvh - 60px);
+  padding: 8px 14px 14px;
+  overflow-y: auto;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: 0 24px 70px -12px rgb(0 0 0 / 0.45);
+}
+.menu-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 38px;
+  padding: 0;
+  border: none;
+  color: var(--ink);
+  cursor: pointer;
+}
+.menu-row legend {
+  float: left;
+  padding: 0;
+}
+.menu-row:has(:disabled) {
+  color: var(--muted);
+}
+.menu hr {
+  margin: 6px 0;
+  border: none;
+  border-top: 1px solid var(--line);
+}
+.menu summary {
+  min-height: 34px;
+  color: var(--ink);
+  line-height: 34px;
+  cursor: pointer;
+}
+.menu dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 5px 14px;
+  padding-bottom: 12px;
+  font-size: 12.5px;
+}
+.menu dt {
+  color: var(--ink);
+  font: 450 12px / 1.5 var(--mono);
+}
+.menu dd {
+  color: var(--muted);
+}
+.menu > .button {
+  width: 100%;
+  margin-top: 6px;
+}
+[role="switch"] {
+  position: relative;
+  width: 30px;
+  height: 18px;
+  margin: 0;
+  border-radius: 99px;
+  background: var(--line-strong);
+  appearance: none;
+  cursor: pointer;
+  transition: background-color 0.12s;
+}
+[role="switch"]::after {
+  position: absolute;
+  inset: 2px auto auto 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 99px;
+  background: var(--panel);
+  content: "";
+  transition: translate 0.12s;
+}
+[role="switch"]:checked {
+  background: var(--ink);
+}
+[role="switch"]:checked::after {
+  translate: 12px;
+}
+[role="switch"]:disabled {
+  opacity: 0.4;
+}
+
+/* Search */
+.search {
+  width: min(680px, calc(100vw - 24px));
+  max-width: none;
+  margin: 10vh auto 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: 0 24px 70px -12px rgb(0 0 0 / 0.45);
+}
+.search::backdrop {
+  background: rgb(0 0 0 / 0.5);
+}
+.search-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-right: 14px;
+  border-bottom: 1px solid var(--line);
+}
+.search input {
+  flex: 1;
+  height: 48px;
+  padding: 0 0 0 16px;
+  border: none;
+  outline: none;
+  background: none;
+  color: var(--ink);
+  font-size: 15px;
+}
+.search ul {
+  height: min(420px, 60vh);
+  padding: 6px;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+.search li {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  height: 36px;
+  padding-inline: 10px;
+  border-radius: 7px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.search li[aria-selected="true"] {
+  background: var(--raised);
+}
+.search li > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.search li strong {
+  flex: 1 1 60%;
+  font-weight: 500;
+}
+.search li span {
+  flex: 0 1 auto;
+  max-width: 46%;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.search p {
+  height: 34px;
+  padding-inline: 16px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 34px;
+}

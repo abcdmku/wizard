@@ -5,10 +5,12 @@
     "noEmit": true
   },
   "include": [
+    "e2e/**/*.ts",
+    "playwright.config.ts",
     "packages/*/src/**/*.ts",
     "packages/*/src/**/*.tsx",
     "packages/*/tests/**/*.ts",
     "packages/*/tests/**/*.tsx"
   ],
-  "exclude": ["**/node_modules", "**/dist", "packages/*/tests/__canary__/**"]
+  "exclude": ["e2e/.cache", "**/node_modules", "**/dist", "packages/*/tests/__canary__/**"]
 }

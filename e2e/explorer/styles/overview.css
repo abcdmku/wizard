@@ -1,0 +1,359 @@
+.overview {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 12px;
+  height: 100%;
+  padding: 12px 16px 16px;
+}
+.overview .pane-names {
+  display: none;
+}
+.overview-panes {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 348px;
+  gap: 12px;
+  min-height: 0;
+}
+.side {
+  display: grid;
+  grid-template-rows: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 12px;
+  min-height: 0;
+}
+
+/* The state of the whole suite */
+.summary {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 24px;
+  align-items: center;
+  height: 68px;
+  padding: 0 14px 3px 16px;
+  overflow: hidden;
+}
+.summary dl {
+  display: flex;
+}
+.fact {
+  min-width: 92px;
+}
+.fact dt {
+  color: var(--muted);
+  font-size: 12px;
+}
+.fact dd {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 22px;
+}
+.fact strong {
+  font-size: 16px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.012em;
+}
+.fact .status {
+  width: 14px;
+  height: 14px;
+}
+.fact[data-alert] strong {
+  color: var(--bad);
+}
+.summary-text {
+  height: 20px;
+  overflow: hidden;
+  color: var(--muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.summary-text a {
+  color: var(--bad);
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+  text-underline-offset: 3px;
+}
+.summary-actions {
+  display: flex;
+  gap: 6px;
+}
+.progress {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  height: 3px;
+  background: var(--raised);
+}
+.progress i {
+  width: var(--passed);
+  background: var(--ok);
+}
+.progress i + i {
+  width: var(--failed);
+  background: var(--bad);
+}
+
+/* The table */
+.table-pane {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  overflow: hidden;
+}
+.table-tools {
+  display: flex;
+  gap: 8px;
+  padding: 8px;
+  border-bottom: 1px solid var(--line);
+}
+.table-tools .field {
+  max-width: 280px;
+}
+.table-tools .segments {
+  margin-left: auto;
+}
+.table-tools .count {
+  min-width: 14px;
+}
+.table-scroll {
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+}
+table {
+  width: 100%;
+  border-spacing: 0;
+  table-layout: fixed;
+}
+.col-order {
+  width: 178px;
+}
+.col-cases {
+  width: 246px;
+}
+.col-routes {
+  width: 70px;
+}
+.col-coverage {
+  width: 118px;
+}
+.col-time {
+  width: 74px;
+}
+th {
+  position: sticky;
+  z-index: 2;
+  top: 0;
+  height: 32px;
+  padding: 0 14px 0 0;
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 450;
+  text-align: left;
+}
+th:first-child {
+  padding-left: 14px;
+}
+th button {
+  color: inherit;
+}
+th button:hover,
+th[aria-sort] {
+  color: var(--ink);
+}
+th[aria-sort] button::after {
+  margin-left: 4px;
+  content: "↑";
+}
+th[aria-sort="descending"] button::after {
+  content: "↓";
+}
+td {
+  height: 46px;
+  padding: 0 14px 0 0;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+tbody tr {
+  position: relative;
+}
+tbody tr:last-child td {
+  border-bottom: none;
+}
+tbody tr:hover td {
+  background: color-mix(in srgb, var(--ink) 3%, transparent);
+}
+.number {
+  text-align: right;
+}
+th.number {
+  text-align: right;
+}
+.cell-name {
+  padding-left: 14px;
+}
+.cell-name > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.cell-name > div > div {
+  min-width: 0;
+}
+.cell-name a {
+  color: var(--ink);
+  font-weight: 500;
+}
+/* The whole row opens the workflow. */
+.cell-name a::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+}
+.cell-name a:focus-visible {
+  outline: none;
+}
+.cell-name a:focus-visible::after {
+  outline: 2px solid var(--run);
+  outline-offset: -2px;
+}
+.cell-name p {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 12.5px;
+  text-overflow: ellipsis;
+}
+.cases-count {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+[data-phase="failed"] .cases-count {
+  color: var(--bad);
+  font-weight: 500;
+}
+.ticks {
+  display: inline-flex;
+  gap: 2px;
+  width: 162px;
+  margin-right: 8px;
+  vertical-align: middle;
+}
+.ticks i {
+  width: 3px;
+  height: 14px;
+  border-radius: 1px;
+  background: var(--line-strong);
+}
+.ticks [data-state="running"] {
+  background: var(--run);
+}
+.ticks [data-state="passed"] {
+  background: var(--ok);
+}
+.ticks [data-state="failed"] {
+  background: var(--bad);
+}
+.meter {
+  display: inline-block;
+  width: 58px;
+  height: 4px;
+  margin-right: 10px;
+  border-radius: 9px;
+  background: linear-gradient(var(--muted) 0 0) no-repeat left / var(--part, 0) 100% var(--raised);
+  vertical-align: middle;
+}
+.cell-coverage span:last-child {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+[data-density="compact"] td {
+  height: 32px;
+}
+[data-density="compact"] .cell-name p {
+  display: none;
+}
+
+/* What failed, and what nobody tried */
+.side-pane {
+  display: grid;
+  grid-template-rows: 40px minmax(0, 1fr);
+  overflow: hidden;
+}
+.side-pane h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-inline: 14px;
+  border-bottom: 1px solid var(--line);
+  font-size: 13.5px;
+}
+.side-scroll {
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+}
+.failure {
+  padding: 8px 6px 10px 14px;
+  border-bottom: 1px solid var(--line);
+}
+.failure-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 28px;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.failure-head span {
+  flex: 1;
+}
+.failure a {
+  display: block;
+  overflow: hidden;
+  color: var(--ink);
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.failure a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.failure pre {
+  height: 56px;
+  margin-top: 4px;
+  overflow: auto;
+  color: var(--bad);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+  scrollbar-width: thin;
+  white-space: pre-wrap;
+}
+.failure[data-state="passed"] pre {
+  color: var(--muted);
+}
+.gaps {
+  padding: 6px;
+}
+.gaps a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 30px;
+  padding-inline: 8px;
+  border-radius: 7px;
+}
+.gaps a:hover {
+  background: var(--raised);
+}
+.gaps strong {
+  font-weight: 500;
+}
+.gaps span {
+  color: var(--muted);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}

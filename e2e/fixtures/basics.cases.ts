@@ -1,0 +1,335 @@
+import { createTestScheduler } from '@openwizard/core/testing'
+import { hello } from '../../examples/01-happy-path/src/hello'
+import { syncInvoice } from '../../examples/02-recoverable-failure/src/sync-invoice'
+import { bookTrip } from '../../examples/03-non-recoverable-compensation/src/book-trip'
+import { approval, approvalV2 } from '../../examples/04-resume-from-snapshot/src/approval'
+import { addCurrency } from '../../examples/04-resume-from-snapshot/src/migrate'
+import { checkout } from '../../examples/05-external-events/src/checkout'
+import { order } from '../../examples/06-nested-wizard/src/order'
+import { check } from '../check'
+import type { RuntimeCase } from '../types'
+
+// Let async dependency calls settle before advancing the virtual clock.
+const settle = () => new Promise<void>((resolve) => setTimeout(resolve, 0))
+const minute = 60_000
+const hour = 60 * minute
+
+const cases: RuntimeCase[] = [
+  {
+    wizard: hello,
+    title: 'Greet a person by name',
+    async run() {
+      const result = await hello.run({ name: 'Ada' })
+      check(result.status === 'done' && result.output === 'Hello, Ada!', 'Incorrect greeting')
+      return result.output
+    },
+  },
+]
+
+for (const failures of [0, 1, 2, 3, 4]) {
+  cases.push({
+    wizard: syncInvoice,
+    title:
+      failures === 4
+        ? 'Recover manually after exhausting retries'
+        : `Post on attempt ${failures + 1}`,
+    async run() {
+      const scheduler = createTestScheduler()
+      const keys: string[] = []
+      const run = syncInvoice.create(
+        { invoiceId: 'INV-7', amount: 120 },
+        {
+          scheduler,
+          deps: {
+            ledger: {
+              async post(id, amount, { idempotencyKey }) {
+                keys.push(idempotencyKey)
+                if (keys.length <= failures) throw new Error('Ledger unavailable')
+                return { ref: `${id}-${amount}` }
+              },
+            },
+          },
+        },
+      )
+      try {
+        check((await run.start()).ok, 'Could not start invoice')
+        await settle()
+        for (const delay of [200, 400, 800].slice(0, failures)) {
+          check(
+            run.getState().steps.post.retryAt === scheduler.now() + delay,
+            'Wrong retry deadline',
+          )
+          scheduler.advance(delay)
+          await settle()
+        }
+        if (failures === 4) {
+          const state = run.getState()
+          check(
+            state.status === 'halted' &&
+              state.steps.post.error?.data?.code === 'LEDGER_UNAVAILABLE',
+            'Missing mapped ledger error',
+          )
+          check((await run.retry('post')).ok, 'Manual retry refused')
+          await settle()
+        }
+        check(
+          keys.length === failures + 1 && keys.every((key) => key === 'invoice:INV-7'),
+          'Expected one stable key across attempts',
+        )
+        const state = run.getState()
+        check(
+          state.status === 'done' && state.steps.post.output?.ref === 'INV-7-120',
+          'Invoice was not posted with the expected amount',
+        )
+        check(scheduler.pending() === 0, 'Unused retry timer')
+        return `${state.output} after ${keys.length} ledger ${keys.length === 1 ? 'call' : 'calls'}`
+      } finally {
+        run.dispose()
+      }
+    },
+  })
+}
+
+const services = ['flight', 'hotel', 'car', 'payment']
+for (const failure of [undefined, ...services]) {
+  cases.push({
+    wizard: bookTrip,
+    title: failure ? `Roll back after a ${failure} failure` : 'Confirm all reservations and charge',
+    async run() {
+      const calls: string[] = []
+      function request(service: string) {
+        calls.push(service)
+        if (failure === service) throw new Error(`${service} unavailable`)
+        return service
+      }
+      const cancel = (id: string) => void calls.push(`undo ${id}`)
+      const result = await bookTrip.run(
+        { tripId: 'T1', total: 900 },
+        {
+          deps: {
+            flights: { reserve: () => ({ pnr: request('flight') }), cancel },
+            hotels: { reserve: () => ({ booking: request('hotel') }), cancel },
+            cars: { reserve: () => ({ rental: request('car') }), cancel },
+            payments: { charge: () => ({ receipt: request('payment') }) },
+          },
+        },
+      )
+      if (failure) {
+        const index = services.indexOf(failure)
+        const undo = services
+          .slice(0, index)
+          .reverse()
+          .map((name) => `undo ${name}`)
+        const expected = [...services.slice(0, index + 1), ...undo]
+        check(
+          result.status === 'failed' && calls.join() === expected.join(),
+          `Incorrect rollback order ${calls.join(', ')}`,
+        )
+      } else {
+        check(
+          result.status === 'done' &&
+            result.output === 'trip T1 booked' &&
+            calls.join() === services.join(),
+          'Missing reservation or payment',
+        )
+      }
+      return calls.join(', ')
+    },
+  })
+}
+
+for (const version of ['v1', 'EUR', 'USD', 'migrate'] as const) {
+  for (const decision of ['approved', 'rejected', 'expired']) {
+    cases.push({
+      wizard: version === 'v1' ? approval : approvalV2,
+      title: `${version === 'migrate' ? 'Migrate v1 to EUR' : `Resume ${version}`}, ${decision}`,
+      async run() {
+        const context = { requestId: '42', amount: 250 }
+        const requests: string[] = []
+        const deps = {
+          notifier: {
+            async requestApproval(id: string, amount: number) {
+              requests.push(`${id}-${amount}`)
+              return { ticket: `T-${id}` }
+            },
+          },
+        }
+        const options = { deps, scheduler: createTestScheduler() }
+        const first =
+          version === 'v1' || version === 'migrate'
+            ? approval.create(context, options)
+            : approvalV2.create({ ...context, currency: version }, options)
+        let snapshot: unknown
+        try {
+          check((await first.start()).ok, 'Could not start approval')
+          await settle()
+          check(first.getState().status === 'waiting', 'Expected a pending decision')
+          snapshot = JSON.parse(JSON.stringify(first.getSnapshot()))
+        } finally {
+          first.dispose()
+        }
+        const scheduler = createTestScheduler({ now: 3 * hour })
+        const run =
+          version === 'v1'
+            ? approval.resume(snapshot, { deps, scheduler })
+            : approvalV2.resume(snapshot, { deps, scheduler, migrate: addCurrency })
+        try {
+          scheduler.advance(45 * hour - 1)
+          check(
+            run.getState().status === 'waiting',
+            'Decision expired before the original deadline',
+          )
+          if (decision === 'expired') {
+            scheduler.advance(1)
+          } else {
+            const sent = await run.send('approval.decided', {
+              approved: decision === 'approved',
+              by: 'Kim',
+            })
+            check(sent.ok, 'Could not send approval')
+          }
+          const currency = version === 'migrate' ? 'EUR' : version
+          const suffix = version !== 'v1' && decision === 'approved' ? ` (${currency})` : ''
+          const expected =
+            decision === 'expired'
+              ? 'expired: nobody decided within 48h'
+              : `${decision} by Kim${suffix}`
+          const state = run.getState()
+          check(state.status === 'done' && state.output === expected, `Expected ${expected}`)
+          check(requests.join() === '42-250', 'Expected exactly one approval request')
+          return state.output
+        } finally {
+          run.dispose()
+        }
+      },
+    })
+  }
+}
+
+for (const early of [true, false]) {
+  for (const outcome of ['captured', 'failed', 'cancelled', 'expired']) {
+    cases.push({
+      wizard: checkout,
+      title:
+        outcome === 'expired'
+          ? early
+            ? 'A buffered payment expires before review ends'
+            : 'No payment for 30 minutes'
+          : `${early ? 'During review' : 'After review'}, ${outcome}`,
+      async run() {
+        const scheduler = createTestScheduler()
+        const orderId = 'o-1'
+        const run = checkout.create({ orderId }, { correlationId: orderId, scheduler })
+        const payment = { orderId, paymentId: 'P1', amount: 42 }
+        try {
+          check((await run.start()).ok, 'Could not start checkout')
+          if (!early) check((await run.next()).ok, 'Could not accept review')
+          const foreign = await run.send('payment.captured', { ...payment, orderId: 'o-2' })
+          check(
+            !foreign.ok && foreign.reason === 'dropped',
+            'Payment for another order got through',
+          )
+          if (outcome === 'cancelled') {
+            const sent = await run.send('order.cancelled', { orderId, reason: 'customer' })
+            check(sent.ok && run.getState().status === 'cancelled', 'Order did not cancel')
+            check(
+              !(await run.send('payment.captured', payment)).ok,
+              'Cancelled order accepted payment',
+            )
+            return 'Order cancelled and late payment refused'
+          }
+          if (early || outcome !== 'expired') {
+            const sent =
+              outcome === 'failed'
+                ? await run.send('payment.failed', { reason: 'insufficient funds' })
+                : await run.send('payment.captured', payment)
+            check(sent.ok && sent.buffered === early, 'Unexpected payment buffering')
+          }
+          if (early) {
+            scheduler.advance(outcome === 'expired' ? 10 * minute : 10 * minute - 1)
+            check((await run.next()).ok, 'Could not accept review')
+          }
+          if (outcome === 'expired') scheduler.advance(30 * minute)
+          const expected =
+            outcome === 'expired'
+              ? 'expired: no payment within 30 minutes'
+              : outcome === 'failed'
+                ? 'declined: insufficient funds'
+                : 'paid (P1)'
+          const state = run.getState()
+          check(state.status === 'done' && state.output === expected, `Expected ${expected}`)
+          check(scheduler.pending() === 0 && !state.inbox.length, 'Event or timer left over')
+          return state.output
+        } finally {
+          run.dispose()
+        }
+      },
+    })
+  }
+}
+
+for (const warehouse of ['east', 'west'] as const) {
+  for (const wire of [false, true]) {
+    cases.push({
+      wizard: order,
+      title: `Ship from the ${warehouse} warehouse via ${wire ? 'parent commands' : 'the child run'}`,
+      async run() {
+        const calls: string[] = []
+        const run = order.create(
+          { orderId: 'o-2', amount: 30 },
+          {
+            deps: {
+              payments: {
+                charge(id, amount) {
+                  calls.push(`charge ${id} ${amount}`)
+                  return { chargeId: 'C1' }
+                },
+              },
+              carrier: {
+                async ship(id, from) {
+                  calls.push(`ship ${id} ${from}`)
+                  return { tracking: `${id}-${from}` }
+                },
+              },
+            },
+          },
+        )
+        try {
+          check((await run.start()).ok, 'Could not start order')
+          if (wire) {
+            const draft = await run.dispatch({
+              type: 'child',
+              path: ['fulfil'],
+              command: { type: 'setInput', step: 'pick', patch: { warehouse } },
+            })
+            check(draft.ok, 'Child draft was not accepted')
+            check(
+              (await run.dispatch({ type: 'child', path: ['fulfil'], command: { type: 'next' } }))
+                .ok,
+              'Could not confirm warehouse',
+            )
+          } else {
+            const child = run.child('fulfil')
+            check((await child.setInput('pick', { warehouse })).ok, 'Could not pick warehouse')
+            check((await child.next()).ok, 'Could not confirm warehouse')
+          }
+          await settle()
+          const state = run.getState()
+          check(
+            calls.join() === `charge o-2 30,ship o-2 ${warehouse}`,
+            'Expected one charge before shipping',
+          )
+          check(
+            state.status === 'done' && state.output?.tracking === `o-2-${warehouse}`,
+            'Receipt missing tracking number',
+          )
+          return `Receipt with tracking number ${state.output.tracking}`
+        } finally {
+          run.dispose()
+        }
+      },
+    })
+  }
+}
+
+export default cases

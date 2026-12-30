@@ -22,6 +22,9 @@ jobs:
         node: [22, 24]
     steps:
       - uses: actions/checkout@v4
+        with:
+          # Compare the PR merge commit with its base for the flow review summary.
+          fetch-depth: 2
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
@@ -32,6 +35,8 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm lint
       - run: pnpm test
+      - run: pnpm test:scripts
+        if: matrix.os == 'ubuntu-latest' && matrix.node == 22
       - name: Type-test canary (the typecheck harness must fail on a real type error)
         run: pnpm test:canary
       - run: pnpm publint
@@ -42,6 +47,8 @@ jobs:
         if: matrix.os == 'ubuntu-latest' && matrix.node == 22
       - run: pnpm check:docs
         if: matrix.os == 'ubuntu-latest' && matrix.node == 22
+        env:
+          FLOW_REVIEW_BASE: ${{ github.event.pull_request.base.sha }}
       - run: pnpm check:public-tags
         if: matrix.os == 'ubuntu-latest' && matrix.node == 22
       - name: Verify publishable package files and shared entrypoint types
@@ -58,6 +65,27 @@ jobs:
           name: dist
           path: packages/*/dist
           if-no-files-found: error
+
+  flows:
+    name: Flow tests / Chromium
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium --only-shell
+      - run: pnpm test:e2e
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: flow-test-report
+          path: playwright-report/
+          retention-days: 7
 
   # Consume the built packages on Node 20 (the minimum supported runtime): run the
   # node-environment test suites and the node examples against the artifacts built

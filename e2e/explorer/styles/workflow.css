@@ -1,0 +1,225 @@
+.workflow {
+  --left-now: var(--left);
+  --right-now: var(--right);
+  display: grid;
+  grid-template: 48px minmax(0, 1fr) / minmax(0, 1fr);
+  height: 100%;
+}
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-inline: 16px;
+  border-bottom: 1px solid var(--line);
+}
+.chip-wide {
+  min-width: 78px;
+}
+.about {
+  flex: 1;
+  min-width: 0;
+  margin-left: 4px;
+  overflow: hidden;
+  color: var(--muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.facts {
+  min-width: 250px;
+  margin-right: 6px;
+  color: var(--muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* Three panes with lines between them that can be dragged */
+.panes {
+  display: grid;
+  grid-template-columns: var(--left-now) 1px minmax(0, 1fr) 1px var(--right-now);
+  min-height: 0;
+}
+.panes > .pane {
+  display: flex;
+  flex-direction: column;
+  border: none;
+  border-radius: 0;
+}
+.workflow[data-left-closed] {
+  --left-now: 0px;
+}
+.workflow[data-right-closed] {
+  --right-now: 0px;
+}
+[data-left-closed] :is(.left, .splitter-left),
+[data-right-closed] :is(.detail, .splitter-right) {
+  visibility: hidden;
+}
+.splitter {
+  position: relative;
+  z-index: 3;
+  background: var(--line);
+  cursor: col-resize;
+  touch-action: none;
+}
+/* Wider to grab than it looks */
+.splitter::after {
+  position: absolute;
+  inset: 0 -4px;
+  content: "";
+}
+.splitter:is(:hover, :active) {
+  background: var(--line-strong);
+}
+.pane-names {
+  display: none;
+}
+
+/* The map and what is around it */
+.map-tools {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  height: 46px;
+  padding-inline: 8px;
+  border-bottom: 1px solid var(--line);
+}
+.find {
+  max-width: 220px;
+}
+.found {
+  flex: 1;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+.pane-toggle[aria-pressed="true"] {
+  color: var(--ink);
+}
+.map-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  height: 30px;
+  padding: 0 24px 0 14px;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 12px;
+}
+.map-head > span:first-child {
+  flex: 1;
+}
+.map-side {
+  flex: none;
+  width: var(--side);
+  padding-left: 8px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.map-side b {
+  color: var(--ink);
+  font-weight: 600;
+}
+.middle {
+  container-type: inline-size;
+  --side: clamp(84px, 24cqi, 240px);
+}
+.map-scroll {
+  flex: 1;
+  min-height: 0;
+  padding-block: 6px;
+  overflow: hidden auto;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+}
+
+/* Replay */
+.transport {
+  flex: none;
+  height: 76px;
+  padding: 9px 12px 0;
+  border-top: 1px solid var(--line);
+}
+.moment {
+  display: flex;
+  gap: 12px;
+  height: 20px;
+  padding-left: 6px;
+  font: 450 12.5px / 20px var(--mono);
+  white-space: nowrap;
+}
+.moment-at {
+  flex: none;
+  min-width: 58px;
+  color: var(--muted);
+}
+.moment-text {
+  overflow: hidden;
+  color: var(--ink);
+  text-overflow: ellipsis;
+}
+[data-empty] .moment {
+  font-family: var(--sans);
+}
+[data-empty] .moment-at {
+  display: none;
+}
+[data-empty] .moment-text {
+  color: var(--muted);
+}
+.transport-controls {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 36px;
+}
+.transport-controls .icon-button {
+  color: var(--ink);
+}
+.moment-place {
+  width: 66px;
+  color: var(--muted);
+  font-size: 12.5px;
+  text-align: right;
+}
+.speed {
+  width: 54px;
+  height: 26px;
+  margin-left: 8px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ink);
+  font-size: 12.5px;
+}
+input[type="range"] {
+  flex: 1;
+  min-width: 60px;
+  height: 20px;
+  margin: 0 0 0 8px;
+  background: none;
+  appearance: none;
+  cursor: pointer;
+}
+input[type="range"]::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 9px;
+  background: linear-gradient(var(--ink) 0 0) no-repeat left / var(--done, 0) 100% var(--line);
+}
+input[type="range"]::-webkit-slider-thumb {
+  width: 14px;
+  height: 14px;
+  margin-top: -5px;
+  border: 1px solid var(--line-strong);
+  border-radius: 99px;
+  background: light-dark(#fff, var(--ink));
+  appearance: none;
+}
+input[type="range"]:disabled {
+  opacity: 0.4;
+  cursor: default;
+}

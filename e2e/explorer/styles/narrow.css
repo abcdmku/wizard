@@ -1,0 +1,245 @@
+/* Below this width there is room for one thing at a time. */
+@media (max-width: 1240px) {
+  .overview-panes {
+    grid-template-columns: minmax(0, 1fr) 300px;
+  }
+  .about {
+    visibility: hidden;
+  }
+  :is(.col-order, .cell-map, th:nth-child(2)) {
+    display: none;
+  }
+}
+@media (max-width: 1000px) {
+  .pane-names,
+  .overview .pane-names {
+    display: flex;
+    gap: 4px;
+    padding: 4px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+  }
+  .pane-names button {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 34px;
+    border-radius: 7px;
+    color: var(--muted);
+    font-weight: 500;
+  }
+  .pane-names button[aria-pressed="true"] {
+    background: var(--raised);
+    color: var(--ink);
+  }
+  .overview {
+    grid-template-rows: auto auto minmax(0, 1fr);
+  }
+  .overview-panes {
+    display: block;
+  }
+  .overview-panes > *,
+  .side > * {
+    height: 100%;
+  }
+  .side {
+    display: block;
+  }
+  .overview[data-pane="Workflows"] .side,
+  .overview:not([data-pane="Workflows"]) .table-pane,
+  .overview[data-pane="Failures"] .side > :last-child,
+  .overview[data-pane="Not reached"] .side > :first-child {
+    display: none;
+  }
+
+  .workflow {
+    grid-template: 48px minmax(0, 1fr) auto / minmax(0, 1fr);
+  }
+  .workflow .pane-names {
+    border-width: 1px 0 0;
+    border-radius: 0;
+  }
+  .panes {
+    display: block;
+  }
+  .workflow .panes > .pane {
+    height: 100%;
+    visibility: visible;
+  }
+  .splitter,
+  .pane-toggle {
+    display: none;
+  }
+  .workflow[data-pane="tests"] .panes > :not(.left),
+  .workflow[data-pane="map"] .panes > :not(.middle),
+  .workflow[data-pane="details"] .panes > :not(.detail) {
+    display: none;
+  }
+  .about {
+    display: none;
+  }
+  .facts {
+    flex: 1;
+  }
+}
+
+@media (max-width: 720px) {
+  .top {
+    padding-inline: 12px;
+  }
+  .search-button {
+    width: 30px;
+    padding: 0 6px;
+  }
+  .search-button :is(span, kbd),
+  .view-button span {
+    display: none;
+  }
+  .view-button {
+    width: 30px;
+    padding: 0;
+  }
+  .overview {
+    gap: 8px;
+    padding: 8px 12px 12px;
+  }
+  .summary {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 2px 8px;
+    align-content: center;
+    height: 134px;
+    padding-inline: 12px;
+  }
+  .summary-text,
+  .summary-actions {
+    grid-column: 1 / -1;
+  }
+  .summary-actions .button {
+    flex: 1;
+  }
+  .summary dl {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: repeat(5, auto);
+    justify-content: space-between;
+  }
+  .fact {
+    min-width: 0;
+  }
+  .fact strong {
+    font-size: 14.5px;
+  }
+  .table-tools {
+    flex-wrap: wrap;
+  }
+  .table-tools :is(.field, .segments) {
+    flex: 1 1 100%;
+    max-width: none;
+  }
+  .col-cases {
+    width: 92px;
+  }
+  :is(.col-routes, .col-coverage, .col-time, .ticks),
+  :is(td, th):nth-child(n + 4) {
+    display: none;
+  }
+  :is(td, th):nth-child(3) {
+    text-align: right;
+  }
+
+  .bar {
+    padding-inline: 12px;
+  }
+  .facts {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .bar .button-line,
+  .facts-more {
+    display: none;
+  }
+  .find {
+    max-width: none;
+  }
+  .found:empty {
+    display: none;
+  }
+}
+
+/* The map can be narrow on a wide screen too, between two open panes. */
+@container (max-width: 480px) {
+  /* The second line is always there, so a note can come and go. */
+  .flow-map:not([data-compare]) .flow-row {
+    grid-template-rows: 20px 18px;
+  }
+  .flow-map:not([data-compare]) .flow-line {
+    display: contents;
+  }
+  .flow-map:not([data-compare]) :is(.flow-note, .flow-about) {
+    grid-row: 2;
+    grid-column: 1;
+    margin: 0;
+    text-align: left;
+  }
+  .flow-map[data-live] .flow-about,
+  .flow-line:has(.flow-note:not(:empty, [hidden])) ~ .flow-about {
+    display: none;
+  }
+  [data-density="compact"] .flow-map:not([data-compare]) .flow-row {
+    grid-template: 1fr / minmax(0, 1fr) minmax(0, 0.8fr);
+    align-items: center;
+    align-content: stretch;
+  }
+  [data-density="compact"] .flow-map:not([data-compare]) .flow-note {
+    grid-row: 1;
+    grid-column: 2;
+    text-align: right;
+  }
+  .pick {
+    inset: calc(50% + 1px) 14px auto calc(var(--rails) + var(--start) + var(--gap) - 5px);
+    width: auto;
+    height: 22px;
+  }
+  li:has(.pick:not([hidden])) .flow-row {
+    padding-right: 14px;
+  }
+  [data-density="compact"] .pick {
+    inset: 4px 10px auto 55%;
+  }
+
+  /* Both sides of a comparison go under the name. */
+  .flow-map[data-compare] .flow-row {
+    grid-template: 20px 18px / minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .flow-map[data-compare] .flow-line {
+    grid-column: 1 / -1;
+  }
+  .flow-map[data-compare] .flow-about {
+    display: none;
+  }
+  .flow-map[data-compare] .side {
+    grid-row: 2;
+    grid-column: 1;
+    padding: 0;
+  }
+  .flow-map[data-compare] .side + .side {
+    grid-column: 2;
+  }
+  [data-density="compact"] .flow-map[data-compare] .flow-row {
+    grid-template: 1fr / minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr);
+  }
+  [data-density="compact"] .flow-map[data-compare] :is(.flow-line, .side) {
+    grid-row: 1;
+    grid-column: auto;
+  }
+  .map-side {
+    flex: 1;
+    width: auto;
+  }
+  .map-head > span:first-child:has(~ .map-side:not([hidden])) {
+    display: none;
+  }
+}

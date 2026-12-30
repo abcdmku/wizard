@@ -1,0 +1,296 @@
+.detail-head {
+  flex: none;
+  height: 90px;
+  padding: 12px 14px 0;
+}
+.detail-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 22px;
+}
+.detail-note {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.detail h2 {
+  display: -webkit-box;
+  margin-top: 8px;
+  overflow: hidden;
+  font-size: 15px;
+  letter-spacing: -0.01em;
+  line-height: 21px;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.detail-result {
+  flex: none;
+  height: 59px;
+  margin: 0 14px;
+  overflow: auto;
+  color: var(--text);
+  overflow-wrap: anywhere;
+  scrollbar-width: thin;
+  white-space: pre-wrap;
+}
+.detail-result[data-error] {
+  color: var(--bad);
+  font: 450 12.5px / 1.55 var(--mono);
+}
+.detail-actions {
+  display: flex;
+  flex: none;
+  gap: 6px;
+  align-items: center;
+  height: 48px;
+  padding-inline: 14px;
+}
+.detail .tabs {
+  border-top: 1px solid var(--line);
+}
+.detail-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+}
+.detail-file {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  padding: 0 6px 0 14px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+}
+.detail-file code {
+  flex: 1;
+  overflow: hidden;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Each step and what became of it */
+.outcomes {
+  padding-block: 6px;
+}
+.outcome {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  height: 28px;
+  padding-inline: 14px 8px;
+  white-space: nowrap;
+}
+.outcome:hover,
+.links button:hover,
+.differences button:hover {
+  background: color-mix(in srgb, var(--ink) 4%, transparent);
+}
+.outcome:focus-visible,
+.log button:focus-visible,
+.differences button:focus-visible {
+  outline-offset: -2px;
+}
+.outcome strong {
+  flex: 0 1 auto;
+  overflow: hidden;
+  font-weight: 500;
+  text-overflow: ellipsis;
+}
+.outcome-text {
+  flex: 0 2 auto;
+  min-width: 0;
+  margin-left: auto;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 12.5px;
+  text-align: right;
+  text-overflow: ellipsis;
+}
+.outcome:is([data-state="idle"], [data-state="skipped"]) strong {
+  color: var(--muted);
+}
+.outcome[data-state="failed"] .outcome-text {
+  color: var(--bad);
+}
+
+/* Values */
+.sent {
+  padding: 10px 14px;
+}
+.value + .value {
+  margin-top: 10px;
+}
+.value-name {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 28px;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.value pre {
+  max-height: 260px;
+  padding: 8px 10px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--quiet);
+  color: var(--ink);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+  scrollbar-width: thin;
+  white-space: pre-wrap;
+}
+
+.log {
+  padding-block: 6px;
+  font: 450 12px / 1.5 var(--mono);
+}
+.log button {
+  display: grid;
+  grid-template-columns: 62px minmax(0, 1fr);
+  gap: 10px;
+  width: 100%;
+  padding: 3px 10px 3px 12px;
+  border-left: 2px solid transparent;
+  overflow-wrap: anywhere;
+}
+.log button:hover {
+  background: color-mix(in srgb, var(--ink) 4%, transparent);
+}
+.log-at {
+  color: var(--muted);
+}
+.log [data-fault] span:last-child {
+  color: var(--bad);
+}
+.log [aria-current] {
+  border-left-color: var(--ink);
+  background: var(--raised);
+}
+.log [data-ahead] > * {
+  color: var(--muted);
+}
+
+/* One step */
+.step-card {
+  display: grid;
+  gap: 8px;
+  padding: 10px 14px 18px;
+}
+.step-card-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+}
+.step-card-head h3 {
+  font-size: 14px;
+}
+.step-card-head code {
+  grid-column: 1;
+  color: var(--muted);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.step-card-head .icon-button {
+  grid-row: 1;
+  grid-column: 2;
+  margin-right: -6px;
+}
+.step-state {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.step-state[data-state="failed"] {
+  color: var(--bad);
+}
+.step-state[data-state="waiting"] {
+  color: var(--wait);
+}
+.detail-section h3 {
+  padding-block: 8px 2px;
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 450;
+}
+.detail-body > .detail-section {
+  padding: 6px 14px;
+}
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding-top: 2px;
+}
+.links button {
+  max-width: 100%;
+  padding: 3px 8px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  color: var(--ink);
+  font-size: 12.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.gap-steps {
+  margin-inline: -8px;
+}
+.gap-steps button {
+  display: grid;
+  gap: 1px;
+  width: 100%;
+  padding: 6px 8px;
+  border-radius: 7px;
+}
+.gap-steps button:hover {
+  background: color-mix(in srgb, var(--ink) 4%, transparent);
+}
+.gap-steps strong {
+  font-weight: 500;
+}
+.gap-steps span {
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+/* Two paths */
+.differences li {
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--line);
+}
+.differences li > button {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  padding: 9px 14px 6px;
+}
+.differences strong {
+  font-weight: 500;
+}
+.differences span {
+  color: var(--text);
+  font-size: 12.5px;
+}
+.differences button b {
+  display: inline-block;
+  width: 18px;
+  color: var(--muted);
+  font-weight: 600;
+}
+.differences .value {
+  margin: 0 14px 8px;
+}

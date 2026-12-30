@@ -1,0 +1,154 @@
+.tests {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+.pane-row {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  height: 42px;
+  padding: 6px 10px;
+}
+.pane-row + .pane-row {
+  height: 40px;
+  padding-top: 0;
+}
+.pane-row .segments {
+  flex: 1;
+}
+.pane-row-split > * {
+  flex: 1 1 0;
+}
+.remaining {
+  flex: 1;
+  padding-left: 4px;
+  color: var(--ink);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.list {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  padding-bottom: 8px;
+  overflow-y: auto;
+  border-top: 1px solid var(--line);
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+}
+.list h3 {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  height: 30px;
+  padding: 4px 10px 0 14px;
+  background: var(--panel);
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 450;
+  white-space: nowrap;
+}
+.list h3 span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.list li {
+  position: relative;
+}
+.list-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  height: 30px;
+  padding: 0 10px 0 14px;
+  color: var(--text);
+  white-space: nowrap;
+}
+.list-row-tall {
+  height: 46px;
+}
+.list-row-tall .list-text > span {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 13px;
+  line-height: 18px;
+  white-space: normal;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+[data-density="compact"] .list-row-tall .list-text > span {
+  -webkit-line-clamp: 1;
+}
+[data-density="compact"] .list-row {
+  height: 26px;
+}
+.list-number {
+  width: 24px;
+  color: var(--muted);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+.list-row:hover,
+.list li:has(.list-compare:hover) .list-row {
+  background: color-mix(in srgb, var(--ink) 4%, transparent);
+}
+.list-row[aria-current] {
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+  color: var(--ink);
+}
+.list-row:focus-visible {
+  outline-offset: -2px;
+}
+.list-text {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.list-note {
+  min-width: 44px;
+  color: var(--muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.list-row-tall .list-note {
+  display: none;
+}
+.letter {
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+}
+/* Takes the place of the note while the row is in use */
+.list-compare {
+  position: absolute;
+  top: 1px;
+  right: 6px;
+  opacity: 0;
+}
+[data-density="compact"] .list-compare {
+  top: -1px;
+}
+.list li:is(:hover, :focus-within) .list-compare {
+  opacity: 1;
+}
+.list li:is(:hover, :focus-within) .list-note {
+  visibility: hidden;
+}
+@media (hover: none) {
+  .list li .list-compare {
+    opacity: 1;
+  }
+  .list li:is(:hover, :focus-within, *) .list-note {
+    margin-right: 26px;
+    visibility: visible;
+  }
+}
