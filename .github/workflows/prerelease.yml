@@ -28,6 +28,10 @@ jobs:
           node-version: 22
           cache: pnpm
           registry-url: https://registry.npmjs.org
+      - name: Check npm credentials
+        run: npm whoami
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_API_KEY }}
       - run: pnpm install --frozen-lockfile
       - run: pnpm release:check
       - name: Pack only the tagged prerelease
@@ -39,9 +43,7 @@ jobs:
           ' "$RUNNER_TEMP/plan.json"
           pnpm exec changeset pack --from-publish-plan "$RUNNER_TEMP/plan.json" --out-dir "$RUNNER_TEMP/packed"
       - name: Publish with npm provenance
-        run: |
-          npm whoami
-          pnpm release:publish --no-git-tag --from-pack-dir "$RUNNER_TEMP/packed"
+        run: pnpm release:publish --no-git-tag --from-pack-dir "$RUNNER_TEMP/packed"
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_API_KEY }}
           NPM_CONFIG_PROVENANCE: 'true'
