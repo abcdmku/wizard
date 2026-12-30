@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { setTimeout as sleep } from 'node:timers/promises'
 
 const prerelease = /^(\d+\.\d+\.\d+)-next\.(\d+)$/
 
@@ -14,11 +15,22 @@ export function checkPlan(plan, version) {
   }
 }
 
-// A prerelease must never move latest away from a stable or newer version.
-export function shouldPromote({ latest, next }, version) {
-  const from = prerelease.exec(latest)
-  const to = prerelease.exec(version)
-  if (!from || !to || from[1] !== to[1] || Number(from[2]) >= Number(to[2])) return false
-  assert.equal(next, version, 'Check the next tag before promoting this package')
-  return true
+function earlierInSeries(tag, target) {
+  const from = prerelease.exec(tag)
+  return from && from[1] === target[1] && Number(from[2]) < Number(target[2])
+}
+
+// npm can accept a publish several minutes before the version is installable.
+export async function shouldPromote(version, readTags, wait = sleep) {
+  const target = prerelease.exec(version)
+  assert.ok(target, 'Expected a next prerelease')
+  for (let retry = 0; ; retry++) {
+    const { latest, next } = readTags()
+    if (!earlierInSeries(latest, target)) return false
+    if (next === version) return true
+    if (retry >= 40 || !earlierInSeries(next, target)) {
+      throw new Error(`Expected next tag ${version}, found ${next}. Leaving latest unchanged.`)
+    }
+    await wait(15_000)
+  }
 }

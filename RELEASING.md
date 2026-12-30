@@ -65,8 +65,12 @@ After verifying the release commit and trusted publishers, push the
 commit to `v3`. Pushing the matching Git tag (for example, `v0.1.0-next.2`)
 starts the release workflow at the tip of `v3`.
 It reruns the release checks, packs the planned packages and publishes with
-provenance under `next`. It advances `latest` only when it already points to
-an earlier `next` in the same version series. Changesets pushes the package tags.
+provenance under `next`. Changesets pushes the package tags. While
+[npm scans the release](https://github.com/orgs/community/discussions/203413),
+the workflow can wait up to ten minutes per package for `next` to update.
+It advances `latest` only if it still points to an earlier prerelease in the same
+series. If the wait expires, verify the registry tags and rerun the workflow's
+`check` job and its dependents so Changesets builds a fresh publish plan.
 If only npm permissions need fixing, correct the connection and retry the
 failed job on the same commit.
 

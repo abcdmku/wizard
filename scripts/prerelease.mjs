@@ -17,8 +17,12 @@ if (command === 'check') {
     const pkg = read(`packages/${dir.name}/package.json`)
     if (pkg.private || pkg.version !== version) continue
     assert.match(pkg.name, /^@openwizard\/[a-z0-9-]+$/)
-    const tags = execFileSync('npm', ['view', pkg.name, 'dist-tags', '--prefer-online', '--json'])
-    if (shouldPromote(JSON.parse(tags.toString()), version)) {
+    const readTags = () => {
+      const tags = execFileSync('npm', ['view', pkg.name, 'dist-tags', '--prefer-online', '--json'])
+      return JSON.parse(tags.toString())
+    }
+    console.log(`Checking npm tags for ${pkg.name}@${version}`)
+    if (await shouldPromote(version, readTags)) {
       execFileSync('npm', ['dist-tag', 'add', `${pkg.name}@${version}`, 'latest'], {
         stdio: 'inherit',
       })
