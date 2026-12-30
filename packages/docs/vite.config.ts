@@ -31,7 +31,8 @@ export default defineConfig({
   define: { 'import.meta.env.VITE_SOURCE_URL': JSON.stringify(sourceUrl) },
   // Markdown imported from outside this package (READMEs, design docs) is compiled to modules
   // importing react / @mdx-js/react: `dedupe` resolves those from here, not from the repo root.
-  resolve: { dedupe: ['react', 'react-dom', '@mdx-js/react'] },
+  // Test fixtures outside the workspace packages also share the site's core and test scheduler.
+  resolve: { dedupe: ['react', 'react-dom', '@mdx-js/react', '@openwizard/core'] },
   optimizeDeps: { exclude: ['virtual:docs-manifest', 'virtual:flows', 'virtual:monaco-libs'] },
   worker: { format: 'es' },
   plugins: [

@@ -127,11 +127,11 @@ function Overview({
       <div>
         <p>Select a step to see what leads to it and what can follow.</p>
         <Fact term="Starts at">{links(starts)}</Fact>
-        <Fact term={ends.length > 1 ? `Can end at ${ends.length} steps` : 'Ends at'}>
+        <Fact term={ends.length > 1 ? 'Can end at' : 'Ends at'}>
           {ends.length ? links(ends) : 'No fixed end'}
         </Fact>
-        {waits.length > 0 && <Fact term={`Stops to wait at ${waits.length}`}>{links(waits)}</Fact>}
-        {undo.length > 0 && <Fact term="Undone after a failure">{links(undo)}</Fact>}
+        {waits.length > 0 && <Fact term="Pauses at">{links(waits)}</Fact>}
+        {undo.length > 0 && <Fact term="Can undo">{links(undo)}</Fact>}
       </div>
     </>
   )

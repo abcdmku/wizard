@@ -231,12 +231,34 @@ for (const failures of [0, 1, 2, 3, 4]) {
   }
 }
 
+const orderTotal = 250
 for (const amount of [99, 100, 900]) {
-  for (const failures of [0, 1, 2, 3]) {
-    const by = amount < 100 ? 'policy' : 'manager'
+  const by = amount < 100 ? 'policy' : 'manager'
+  const value = Math.min(orderTotal, amount)
+  for (const [failures, outcome] of [
+    'Paid on first try',
+    'Paid after 1 retry',
+    'Paid after 2 retries',
+    'Refund halted',
+  ].entries()) {
     cases.push({
       wizard: refund,
       title: `Request ${amount}, ${by} approval, ${failures === 3 ? 'retries exhausted' : `attempt ${failures + 1}`}`,
+      example: {
+        inputs: {
+          Request: `$${amount}`,
+          Approval: by === 'policy' ? 'Automatic' : 'Manager',
+          Refund: `$${value}`,
+        },
+        note:
+          amount > value
+            ? `The refund is capped at the $${orderTotal} order total.`
+            : by === 'policy'
+              ? 'Refunds under $100 go through automatically.'
+              : 'At $100, payment waits for manager approval.',
+        attempts: Array.from({ length: Math.min(failures + 1, 3) }, (_, i) => i === failures),
+        outcome,
+      },
       async run() {
         const scheduler = createTestScheduler()
         const requests: string[] = []
@@ -245,7 +267,7 @@ for (const amount of [99, 100, 900]) {
           {
             scheduler,
             deps: {
-              orders: { find: async () => ({ total: 250 }) },
+              orders: { find: async () => ({ total: orderTotal }) },
               payments: {
                 async refund(id, value, { idempotencyKey }) {
                   requests.push(`${id}:${value}:${idempotencyKey}`)
@@ -274,7 +296,6 @@ for (const amount of [99, 100, 900]) {
             scheduler.advance(ms)
           }
           const result = await run.awaitOutcome()
-          const value = Math.min(250, amount)
           check(requests.length === Math.min(failures + 1, 3), 'Wrong number of refund attempts')
           check(
             requests.every((request) => request === `o1:${value}:refund:o1`),
@@ -287,7 +308,7 @@ for (const amount of [99, 100, 900]) {
           check(result.status === 'done', 'Refund did not finish')
           const paid = run.getState().steps.pay.output
           check(paid?.amount === value && paid.approvedBy === by, 'Wrong refund receipt')
-          return `Refunded ${paid.amount} with ${paid.approvedBy} approval`
+          return `Refunded $${paid.amount} with ${paid.approvedBy} approval`
         } finally {
           run.dispose()
         }

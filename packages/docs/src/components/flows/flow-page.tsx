@@ -1,6 +1,7 @@
 import type { FlowEntry } from 'virtual:flows'
 import { toFlowMap } from '@openwizard/core/inspect'
 import { Link } from '@tanstack/react-router'
+import { ArrowDown } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { site } from '../../lib/site'
 import { useStored } from '../../lib/use-stored'
@@ -10,9 +11,8 @@ import { DENSITIES, FLOW_VIEW, useFlowView } from '../map/flow-view'
 import { stopKey } from '../map/run-stops'
 import { SiteHeader } from '../site-header'
 import { Choice, Toggle, ViewMenu } from '../ui/view-menu'
+import { FlowTests } from './flow-tests'
 import { StepPanel } from './step-panel'
-
-const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
 
 /** The selected step is part of the address, so a link in a review opens on it. */
 function useLinkedStep(keys: ReadonlySet<string>) {
@@ -45,6 +45,7 @@ export function FlowPage({ flow }: { readonly flow: FlowEntry }) {
   const { density, focus, fold } = settings.value
   const view = useFlowView(graph, settings.value, selected)
   const isCompact = density === 'compact'
+  const row = graph.nodes.some((node) => node.description) ? 76 : 54
   const map = useRef<HTMLDivElement>(null)
 
   // A step chosen from the search or the side panel may be out of sight.
@@ -73,6 +74,12 @@ export function FlowPage({ flow }: { readonly flow: FlowEntry }) {
             <p>{graph.description}</p>
           </div>
           <div className="flow-links">
+            {cases.length > 0 && (
+              <a className="button" href="#tests">
+                {cases.length} {cases.length === 1 ? 'test' : 'tests'}
+                <ArrowDown aria-hidden="true" />
+              </a>
+            )}
             <a className="button button-line" href={`${site.sourceUrl}/${source}`}>
               Code
             </a>
@@ -118,7 +125,7 @@ export function FlowPage({ flow }: { readonly flow: FlowEntry }) {
             <div ref={map}>
               <FlowMap
                 graph={graph}
-                row={isCompact ? 36 : 54}
+                row={isCompact ? 36 : row}
                 lane={lane}
                 brief={isCompact}
                 selected={selected}
@@ -132,30 +139,23 @@ export function FlowPage({ flow }: { readonly flow: FlowEntry }) {
               />
             </div>
             <p className="flow-key">
-              <svg width="26" height="8" aria-hidden="true">
-                <path className="rail" d="M0 4H26" />
-              </svg>
-              Always runs
-              <svg width="26" height="8" aria-hidden="true">
-                <path className="rail rail-optional" d="M0 4H26" />
-              </svg>
-              Runs if something picks it
+              <span>
+                <svg width="24" height="8" aria-hidden="true">
+                  <path className="rail" d="M0 4H24" />
+                </svg>
+                Required
+              </span>
+              <span>
+                <svg width="24" height="8" aria-hidden="true">
+                  <path className="rail rail-optional" d="M0 4H24" />
+                </svg>
+                Conditional
+              </span>
             </p>
           </div>
           <StepPanel graph={graph} selected={selected} onSelect={select} />
         </div>
-        <section className="flow-tests">
-          <h2>{count(cases.length, 'test case')}</h2>
-          <p>
-            Each case runs this wizard in a browser with fake services. The planner also checks{' '}
-            {count(routes, 'route')} through the map.
-          </p>
-          <ul>
-            {cases.map((title) => (
-              <li key={title}>{title}</li>
-            ))}
-          </ul>
-        </section>
+        <FlowTests cases={cases} routes={routes} />
       </main>
     </>
   )

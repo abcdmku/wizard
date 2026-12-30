@@ -1,0 +1,269 @@
+.flow-tests {
+  margin-top: 40px;
+  scroll-margin-top: calc(var(--header) + 24px);
+  color: var(--text);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.flow-tests > header,
+.flow-tests > footer,
+.flow-tests > footer a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.flow-tests h2 {
+  font-size: 22px;
+  font-weight: 580;
+  letter-spacing: -0.035em;
+  color: var(--ink);
+}
+.case-status,
+.flow-tests > footer {
+  color: var(--muted);
+  font-size: 13px;
+}
+.flow-tests .button {
+  min-height: 40px;
+  padding-inline: 15px;
+}
+.flow-tests > footer {
+  margin-top: 12px;
+}
+.flow-tests > footer a {
+  gap: 3px;
+  color: var(--text);
+  min-height: 36px;
+}
+.flow-tests > footer a:hover {
+  color: var(--run);
+}
+.case-source svg {
+  width: 15px;
+}
+.case-board {
+  margin-top: 18px;
+}
+.case-inputs,
+.case-list {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.case-board:has(.case-inputs) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  align-items: start;
+  gap: 18px;
+}
+.case-inputs {
+  background: var(--bg);
+}
+.case-columns,
+.case-row {
+  display: grid;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding-inline: 20px;
+  min-height: 56px;
+  text-align: left;
+  line-height: 1.35;
+}
+.case-columns {
+  grid-template-columns: 18px 1fr 1.45fr 1fr;
+}
+.case-columns > :first-child {
+  grid-column: 2;
+}
+.case-columns > :nth-child(3) {
+  text-align: right;
+}
+.case-columns > :nth-child(4) {
+  grid-area: 1 / 1;
+  justify-self: center;
+  width: 17px;
+  height: 17px;
+}
+.case-inputs button,
+.case-item {
+  border-top: 1px solid var(--line);
+}
+.case-inputs button > :is(:first-child, :nth-child(3)) {
+  font-size: 15px;
+  font-weight: 550;
+  color: var(--ink);
+}
+.case-board button:focus-visible {
+  outline-offset: -3px;
+}
+@media (hover: hover) {
+  .case-board button:enabled:hover {
+    background: color-mix(in srgb, var(--ink) 4%, transparent);
+  }
+}
+.case-inputs button[aria-pressed="true"] {
+  background: var(--tint);
+  box-shadow: inset 3px 0 var(--run);
+}
+.case-radio {
+  border-radius: 50%;
+  border: 1.5px solid var(--line-strong);
+}
+[aria-pressed="true"] .case-radio {
+  border: 5px solid var(--run);
+}
+.case-inputs p,
+.case-list > p {
+  padding: 12px 20px;
+  min-height: 56px;
+  align-content: center;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 13px;
+  text-wrap: pretty;
+}
+.case-list {
+  --attempts: 108px;
+}
+.case-row {
+  grid-template-columns: 24px minmax(0, 1fr) 32px;
+  padding-block: 7px;
+  overflow-wrap: anywhere;
+}
+.case-inputs + .case-list .case-row {
+  grid-template-columns: var(--attempts) minmax(0, 1fr) 32px;
+}
+.case-labels {
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 500;
+  min-height: 42px;
+  background: var(--panel);
+}
+.case-attempts {
+  display: flex;
+  align-items: center;
+}
+.case-attempts > span {
+  display: flex;
+  align-items: center;
+  color: var(--bad);
+}
+.case-attempts [data-ok="true"],
+.case-pass {
+  color: var(--ok);
+}
+.case-error {
+  color: var(--bad);
+}
+.case-attempts > span + span::before {
+  content: "";
+  width: 12px;
+  height: 1.5px;
+  background: var(--line-strong);
+}
+.case-attempts svg {
+  width: 19px;
+  height: 19px;
+  border-radius: 50%;
+  padding: 3px;
+  stroke-width: 3;
+  background: color-mix(in srgb, currentColor 13%, transparent);
+}
+.case-action {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--panel);
+  color: var(--run);
+}
+.case-action svg {
+  width: 16px;
+  height: 16px;
+}
+.case-action .lucide-play {
+  width: 12px;
+  translate: 1px;
+}
+.case-action .lucide-loader-circle {
+  animation: spin 1s linear infinite;
+}
+.case-number {
+  font: 450 12px var(--font-mono);
+  color: var(--muted);
+}
+.case-item:first-child {
+  border-top: 0;
+}
+.case-item p {
+  padding: 0 20px 14px;
+  font: 12px / 1.6 var(--font-mono);
+  overflow-wrap: anywhere;
+}
+.case-search {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding-inline: 20px;
+  background: var(--panel);
+}
+.case-search svg {
+  width: 16px;
+  color: var(--muted);
+}
+.case-search input {
+  min-width: 0;
+  height: 48px;
+  flex: 1;
+  font-size: 16px;
+}
+@media (max-width: 860px) {
+  .case-board:has(.case-inputs) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .case-labels {
+    min-height: 38px;
+  }
+  .case-columns,
+  .case-row {
+    padding-inline: 14px;
+  }
+  .case-board button {
+    min-height: 50px;
+  }
+  .case-inputs p {
+    padding-inline: 14px;
+    min-height: 0;
+  }
+  .case-list {
+    --attempts: 90px;
+  }
+}
+@media (max-width: 380px) {
+  .case-status {
+    font-size: 12px;
+  }
+  .flow-tests .button {
+    padding-inline: 11px;
+  }
+  .case-columns,
+  .case-row {
+    padding-inline: 10px;
+    gap: 6px;
+    font-size: 13px;
+  }
+  .case-labels {
+    font-size: 12px;
+  }
+  .case-list {
+    --attempts: 78px;
+  }
+  .case-attempts > span + span::before {
+    width: 8px;
+  }
+}

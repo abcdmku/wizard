@@ -65,13 +65,13 @@ export function attachFixtures(flows, fixtures) {
     fixtures: [],
   }))
   const byWizard = new Map(flows.map(({ wizard }, index) => [wizard, result[index]]))
-  for (const { wizard, title, module, index } of fixtures) {
+  for (const { wizard, title, module, index, example } of fixtures) {
     const flow = byWizard.get(wizard)
     if (!flow) throw new Error(`${module} references missing wizard ${wizard?.name ?? title}`)
     if (!title || flow.fixtures.some((item) => item.title === title)) {
       throw new Error(`${module} needs a unique case title for ${flow.name}: ${title}`)
     }
-    flow.fixtures.push({ module, index, title })
+    flow.fixtures.push({ module, index, title, ...(example && { example }) })
   }
   return result
 }

@@ -40,6 +40,72 @@ test('the homepage links directly to the refund diagram it describes', async ({ 
   await expect(page.locator('.flow-split .flow-map')).toBeVisible()
 })
 
+test('refund tests compare limits, run the selected attempt and verify all three requests', async ({
+  page,
+}) => {
+  const modules: string[] = []
+  page.on('request', (request) => {
+    if (request.url().includes('.cases-')) modules.push(request.url())
+  })
+  await page.goto('flows/refund/')
+  for (const text of await page.locator('.flow-split .flow-about').all()) {
+    expect(
+      await text.evaluate(
+        (el) => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight + 1,
+      ),
+    ).toBe(true)
+  }
+  const overview = page.getByRole('complementary', { name: 'Overview' })
+  expect(
+    await overview.locator(':scope > div').evaluate((el) => el.scrollHeight <= el.clientHeight),
+  ).toBe(true)
+  const tests = page.getByRole('region', { name: '12 test cases' })
+  await page.getByRole('link', { name: '12 tests' }).tap()
+  await expect(page).toHaveURL(/#tests$/)
+  await expect(tests.getByRole('button', { name: 'Run all' })).toBeInViewport()
+  await expect(tests.getByRole('button', { name: /\$99.*Automatic/ })).toBeVisible()
+  await tests.getByRole('button', { name: /\$100.*Manager/ }).tap()
+  await expect(tests.getByRole('button', { name: /\$100.*Manager/ })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
+  await tests.getByRole('button', { name: /\$900.*Manager.*\$250/ }).tap()
+  await expect(tests).toContainText('$250 order total')
+  await expect(tests).toContainText('Expected for $900')
+  expect(modules).toHaveLength(0)
+  await tests.getByRole('button', { name: /Run Request 900, manager approval, attempt 2/ }).tap()
+  await expect(tests).toContainText('Refunded $250 with manager approval')
+  await tests
+    .getByRole('button', { name: /Run Request 900, manager approval, retries exhausted/ })
+    .tap()
+  await expect(tests).toContainText('Refund halted after 3 attempts')
+  await expect(tests).toContainText('2 passed')
+  await tests.getByRole('button', { name: 'Run all' }).tap()
+  await expect(tests).toContainText('12 passed')
+  await tests.getByRole('button', { name: /\$99.*Automatic/ }).tap()
+  await expect(tests.getByRole('button', { name: /Passed.*Request 99/ })).toHaveCount(4)
+  expect(modules).toHaveLength(1)
+  expect(await tests.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
+})
+
+test('a missing suite never counts as a passing case', async ({ page }) => {
+  await page.route('**/assets/basics.cases-*.js', (route) => route.abort())
+  await page.goto('flows/01-hello/#tests')
+  const tests = page.getByRole('region', { name: '1 test case' })
+  await tests.getByRole('button', { name: 'Run test', exact: true }).tap()
+  await expect(tests.getByRole('status')).toContainText('1 failed')
+  await expect(tests).toContainText('Reload the page')
+})
+
+test('large suites can find and run one real example', async ({ page }) => {
+  await page.goto('flows/11-order-workflow/')
+  const tests = page.getByRole('region', { name: '17 test cases' })
+  await tests.getByRole('searchbox').fill('4 payment outages')
+  await tests.getByRole('button', { name: /Run 4 payment outages/ }).tap()
+  await expect(tests).toContainText('Order failed. Performed release r1')
+  await expect(tests).toContainText('1 passed')
+})
+
 test('all four tabs fit and the map leaves the demo controls tappable', async ({ page }) => {
   await page.goto('./')
   const tabs = page.getByRole('tablist')

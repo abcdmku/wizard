@@ -22,6 +22,12 @@ pnpm docs:dev
 
 The site opens at `http://localhost:3000`.
 
+## Test a flow on the site
+
+Open a flow and select its test count, or link directly to `/flows/refund/#tests`. Each row runs a real [end-to-end case](../../e2e/README.md) with simulated services. The browser loads the matching fixture module on the first run. A test passes when the workflow behaves as expected, including when it should halt.
+
+The refund [fixture](../../e2e/fixtures/orders.cases.ts) supplies the inputs, expected attempts and outcome shown for each request. The site groups cases with the same inputs. Other flows can use the same optional `example` field or just supply their test titles.
+
 ## Check a change
 
 ```sh

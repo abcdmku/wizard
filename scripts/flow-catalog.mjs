@@ -9,7 +9,7 @@ process.stdout.write(
       source,
       name,
       graph,
-      cases: fixtures.map(({ title }) => title),
+      cases: fixtures,
       routes: plan.cases.length,
     })),
   ),

@@ -19,9 +19,9 @@ export async function loadFlows() {
   for (const module of readdirSync(dir).sort()) {
     if (!module.endsWith('.cases.ts')) continue
     const { default: cases } = await import(new URL(module, dir))
-    for (const [index, { wizard, title, run }] of cases.entries()) {
+    for (const [index, { wizard, title, run, example }] of cases.entries()) {
       if (typeof run !== 'function') throw new Error(`Missing run() in ${module} for ${title}`)
-      fixtures.push({ module, index, wizard, title })
+      fixtures.push({ module, index, wizard, title, example })
     }
   }
   return attachFixtures(flows, fixtures)
