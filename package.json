@@ -152,7 +152,7 @@
     {
       "name": "@openwizard/devtools/admin",
       "path": "packages/devtools/dist/admin.js",
-      "limit": "10 kB",
+      "limit": "13.5 kB",
       "brotli": true,
       "ignore": [
         "react",
@@ -173,7 +173,7 @@
     {
       "name": "@openwizard/http",
       "path": "packages/http/dist/index.js",
-      "limit": "22 kB",
+      "limit": "25 kB",
       "brotli": true,
       "ignore": [
         "@openwizard/core",

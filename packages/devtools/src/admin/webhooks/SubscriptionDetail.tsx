@@ -1,24 +1,10 @@
 import type { WebhookSubscriptionView } from '@openwizard/http'
-import { type ReactElement, type ReactNode, useState } from 'react'
+import type { ReactElement, ReactNode } from 'react'
 import { CopyButton } from '../../ui/IconButton'
-import { reasonOf } from '../connection'
-import { Card, Chip, Codes, Fact, Moment, None, Problem } from '../parts'
+import { type Action, Actions } from '../actions'
+import { Card, Chip, Codes, Fact, Moment, None } from '../parts'
 import { Deliveries } from './Deliveries'
 import { SUBSCRIPTION_STATES, SUBSCRIPTION_TONE, type WebhookAPI, wordOf } from './webhook-api'
-
-/** The actions that ask first, with what they do in full. */
-const QUESTIONS = {
-  pause: {
-    text: 'Pause it? Queued deliveries wait. Events published until you resume are not sent.',
-    yes: 'Pause',
-  },
-  rotate: {
-    text: 'Replace the signing secret? New deliveries use the new one at once. Queued deliveries keep the old one.',
-    yes: 'Replace',
-  },
-  remove: { text: 'Delete it for good? Queued deliveries will not be sent.', yes: 'Delete' },
-} as const
-type Question = keyof typeof QUESTIONS
 
 export function SubscriptionDetail({
   subscription,
@@ -40,89 +26,43 @@ export function SubscriptionDetail({
   /** What the reader must see before the rest. */
   readonly children: ReactNode
 }): ReactElement {
-  const [question, setQuestion] = useState<Question>()
-  const [problem, setProblem] = useState<string>()
-  const [isBusy, setBusy] = useState(false)
   const { id, endpoint, status, description, disabledReason } = subscription
-
-  const attempt = async (work: () => Promise<void>) => {
-    setBusy(true)
-    setProblem(undefined)
-    try {
-      await work()
-    } catch (error) {
-      setProblem(reasonOf(error))
-    }
-    setBusy(false)
-    setQuestion(undefined)
-  }
-  const answers: { readonly [Q in Question]: () => Promise<void> } = {
-    pause: async () => onChange(await api.update(id, { status: 'paused' })),
-    rotate: async () => {
-      const { secret, ...next } = await api.rotate(id)
-      onChange(next)
-      onSecret(secret)
+  const actions: readonly Action[] = [
+    { label: 'Edit', run: onEdit },
+    status === 'active'
+      ? {
+          label: 'Pause',
+          run: async () => onChange(await api.update(id, { status: 'paused' })),
+          question: {
+            text: 'Pause it? Queued deliveries wait. Events published until you resume are not sent.',
+            yes: 'Pause',
+          },
+        }
+      : {
+          label: 'Resume',
+          run: async () => onChange(await api.update(id, { status: 'active' })),
+        },
+    {
+      label: 'Replace secret',
+      run: async () => {
+        const { secret, ...next } = await api.rotate(id)
+        onChange(next)
+        onSecret(secret)
+      },
+      question: {
+        text: 'Replace the signing secret? New deliveries use the new one at once. Queued deliveries keep the old one.',
+        yes: 'Replace',
+      },
     },
-    remove: async () => {
-      await api.remove(id)
-      onRemove()
+    {
+      label: 'Delete',
+      run: async () => {
+        await api.remove(id)
+        onRemove()
+      },
+      question: { text: 'Delete it for good? Queued deliveries will not be sent.', yes: 'Delete' },
     },
-  }
-  const ask = (next: Question, label: string) => (
-    <button
-      type="button"
-      className="owd-button"
-      disabled={!canWrite}
-      onClick={() => setQuestion(next)}
-    >
-      {label}
-    </button>
-  )
-
-  const actions =
-    question === undefined ? (
-      <>
-        <button type="button" className="owd-button" disabled={!canWrite} onClick={onEdit}>
-          Edit
-        </button>
-        {status === 'active' ? (
-          ask('pause', 'Pause')
-        ) : (
-          <button
-            type="button"
-            className="owd-button"
-            disabled={!canWrite || isBusy}
-            onClick={() =>
-              attempt(async () => onChange(await api.update(id, { status: 'active' })))
-            }
-          >
-            Resume
-          </button>
-        )}
-        {ask('rotate', 'Replace secret')}
-        {ask('remove', 'Delete')}
-      </>
-    ) : (
-      <>
-        <button
-          type="button"
-          className="owd-button"
-          data-main
-          disabled={isBusy}
-          onClick={() => attempt(answers[question])}
-        >
-          {QUESTIONS[question].yes}
-        </button>
-        <button
-          type="button"
-          className="owd-button"
-          disabled={isBusy}
-          onClick={() => setQuestion(undefined)}
-        >
-          Keep it
-        </button>
-      </>
-    )
+  ]
 
   return (
     <article className="owd-detail" aria-label={endpoint}>
@@ -135,18 +75,7 @@ export function SubscriptionDetail({
           </>
         }
         end={<Chip tone={SUBSCRIPTION_TONE[status]}>{wordOf(SUBSCRIPTION_STATES, status)}</Chip>}
-        foot={
-          <>
-            {question === undefined ? (
-              <Problem text={problem} />
-            ) : (
-              <p className="owd-question" role="alert">
-                {QUESTIONS[question].text}
-              </p>
-            )}
-            <div className="owd-buttons">{actions}</div>
-          </>
-        }
+        foot={<Actions actions={actions.map((action) => ({ ...action, isDisabled: !canWrite }))} />}
       >
         <dl className="owd-facts">
           <Fact name="Events">

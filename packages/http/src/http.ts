@@ -23,7 +23,7 @@ export interface AnyHTTPResource {
 }
 
 /**
- * Routes plus the OpenAPI components they reference: what `createHTTP` and
+ * Routes plus the OpenAPI components they reference: what `createHTTP`, `createTenants` and
  * `createWebhookSubscriptions` return, and what `combineHTTP` composes.
  * @public
  */

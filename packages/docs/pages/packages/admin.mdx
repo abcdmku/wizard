@@ -1,6 +1,6 @@
 # Admin screens
 
-`@openwizard/devtools/admin` has React screens for the API that `@openwizard/http` generates: webhooks, endpoints and scopes.
+`@openwizard/devtools/admin` has React screens for the API that `@openwizard/http` generates: tenants, webhooks, endpoints and scopes.
 
 ```sh
 npm install @openwizard/devtools @openwizard/http
@@ -28,13 +28,15 @@ The document lists every route, event and scope. Put it behind a sign-in if it s
 
 | Screen | A reader can |
 |---|---|
+| Tenants | Onboard a tenant in three steps: name it, give its service scopes, issue the key. Change scopes, replace and revoke keys, suspend a service or a tenant |
 | Webhooks | Create, edit, pause and delete subscriptions. Replace a signing secret, which is shown once. Read the deliveries and retry a failed one |
 | Endpoints | See what each route takes and answers, which scopes it needs, and which signed webhooks the API receives and sends. Copy a route as curl |
-| Scopes | Choose scopes and see which routes they open. Copy the chosen ones for a new client |
+| Scopes | Choose scopes and see which routes they open. Copy the chosen ones |
 
 - The API decides what a caller may do. A refused request shows its reason and the missing scope.
 - Tenants see only their own subscriptions, because the token in `headers` selects the tenant.
-- The scope screen grants nothing. Your `verify` function and your token issuer decide what a token holds.
+- The tenant screen is there when the API serves [`createTenants`](/advanced/tenants). A key is shown once.
+- The scope screen grants nothing. Scopes are given to a service in the tenant screen, or by your own token issuer.
 
 ## Configure it
 
@@ -45,7 +47,7 @@ The document lists every route, event and scope. Put it behind a sign-in if it s
 | `scopes` | What the signed-in caller holds. Buttons that need another scope are disabled |
 | `baseUrl` | What the paths start with. Default: the first server in the document, then the page's origin |
 | `fetch` | Replaces `fetch`, for example with `api.fetch` in a test |
-| `screen`, `onScreenChange` | Hold the open screen in your app: `'webhooks'`, `'endpoints'` or `'scopes'` |
+| `screen`, `onScreenChange` | Hold the open screen in your app: `'tenants'`, `'webhooks'`, `'endpoints'` or `'scopes'` |
 | `actions` | Your own controls at the end of the header, such as an account menu |
 | `theme`, `className`, `style` | The same as for the [devtools](/packages/devtools#theme) |
 
@@ -55,8 +57,9 @@ The screens are as tall as their content, and the page scrolls. If your app has 
 
 | Export | Needs |
 |---|---|
+| `TenantManager` | `document`. `canWrite={false}` makes it read-only |
 | `WebhookManager` | `path`, such as `/subscriptions/approval`, and `events`. `canWrite={false}` makes it read-only |
 | `EndpointExplorer` | `document` |
 | `ScopeExplorer` | `document`. Hold the choice with `selected` and `onSelectedChange` |
 
-[Example 14](../../../../examples/14-admin/README.md) runs all three without a server. Full signatures are in the [generated reference](/typedoc/modules/_openwizard_devtools_admin.html).
+[Example 14](../../../../examples/14-admin/README.md) runs them all without a server. Full signatures are in the [generated reference](/typedoc/modules/_openwizard_devtools_admin.html).

@@ -23,7 +23,7 @@ interface AdminConnection {
 //#endregion
 //#region src/admin/Admin.d.ts
 /** A screen of `<Admin>`. @public */
-type AdminScreen = 'webhooks' | 'endpoints' | 'scopes';
+type AdminScreen = 'tenants' | 'webhooks' | 'endpoints' | 'scopes';
 /** `<Admin>` props. Only `document` is required. @public */
 interface AdminProps extends AdminConnection {
   /**
@@ -46,9 +46,10 @@ interface AdminProps extends AdminConnection {
   readonly style?: CSSProperties;
 }
 /**
- * Three admin screens for the API that `@openwizard/http` generates. Webhooks manages who receives
- * which events. Endpoints explains every route. Scopes shows what a set of scopes opens. It reads
- * the OpenAPI document, so a route you add appears here without more code.
+ * Admin screens for the API that `@openwizard/http` generates. Tenants onboards the systems that
+ * call it, and is there when the API has the routes of `createTenants`. Webhooks manages who
+ * receives which events. Endpoints explains every route. Scopes shows what a set of scopes opens.
+ * It reads the OpenAPI document, so a route you add appears here without more code.
  * @public
  */
 declare function Admin(props: AdminProps): ReactElement;
@@ -87,10 +88,29 @@ interface ScopeExplorerProps {
 /**
  * Choose scopes and see which routes they open. Use it to decide what to grant a new client: the
  * copy button puts the chosen scopes in the clipboard, separated by spaces as OAuth expects.
- * It grants nothing. Your `verify` function decides what a token holds.
+ * It grants nothing. `<TenantManager>` gives scopes to a service, or your `verify` function does.
  * @public
  */
 declare function ScopeExplorer(props: ScopeExplorerProps): ReactElement;
+//#endregion
+//#region src/admin/tenants/TenantManager.d.ts
+/** `<TenantManager>` props. @public */
+interface TenantManagerProps extends AdminConnection {
+  /** What `openAPI({ title, version })` returns, with the routes of `createTenants` in it. */
+  readonly document: OpenAPIDocument;
+  /** `false` disables every button that changes something. Default `true`. */
+  readonly canWrite?: boolean;
+  readonly theme?: DevtoolsTheme;
+  readonly className?: string;
+  readonly style?: CSSProperties;
+}
+/**
+ * Onboard the systems that call your API. A guide creates a tenant, adds a service with the scopes
+ * it needs and issues its first key. After that you change scopes, replace keys, and suspend a
+ * service or a whole tenant. It needs `createTenants` of `@openwizard/http` in the API.
+ * @public
+ */
+declare function TenantManager(props: TenantManagerProps): ReactElement;
 //#endregion
 //#region src/admin/webhooks/WebhookManager.d.ts
 /** `<WebhookManager>` props. The API decides whose subscriptions these are, from `headers`. @public */
@@ -112,5 +132,5 @@ interface WebhookManagerProps extends AdminConnection {
  */
 declare function WebhookManager(props: WebhookManagerProps): ReactElement;
 //#endregion
-export { Admin, type AdminConnection, type AdminProps, type AdminScreen, EndpointExplorer, type EndpointExplorerProps, ScopeExplorer, type ScopeExplorerProps, WebhookManager, type WebhookManagerProps };
+export { Admin, type AdminConnection, type AdminProps, type AdminScreen, EndpointExplorer, type EndpointExplorerProps, ScopeExplorer, type ScopeExplorerProps, TenantManager, type TenantManagerProps, WebhookManager, type WebhookManagerProps };
 //# sourceMappingURL=admin.d.ts.map

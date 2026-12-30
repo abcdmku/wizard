@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.0.0",
   "type": "module",
-  "description": "Manage the webhooks, endpoints and scopes of an OpenWizard API.",
+  "description": "Manage the tenants, webhooks, endpoints and scopes of an OpenWizard API.",
   "scripts": {
     "dev": "vite",
     "build": "vite build",

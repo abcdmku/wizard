@@ -10,8 +10,8 @@ export interface CombineHTTPOptions {
 }
 
 /**
- * Serve several sources (`createHTTP` results, `createWebhookSubscriptions`) as one handler with
- * one OpenAPI document. Duplicate routes, resource ids, operation ids and conflicting component
+ * Serve several sources (`createHTTP`, `createWebhookSubscriptions`, `createTenants`) as one
+ * handler with one OpenAPI document. Duplicate routes, resource ids, operation ids and conflicting component
  * definitions throw here, at startup.
  * @public
  */

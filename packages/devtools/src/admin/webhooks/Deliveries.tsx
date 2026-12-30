@@ -31,7 +31,7 @@ export function Deliveries({
     }
   }
   return (
-    <section className="owd-deliveries" aria-label="Deliveries">
+    <section className="owd-group" aria-label="Deliveries">
       <header>
         <h3>Deliveries</h3>
         <Pills

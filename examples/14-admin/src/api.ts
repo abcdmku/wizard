@@ -4,13 +4,16 @@ import {
   combineHTTP,
   createBearerScopeProvider,
   createHTTP,
+  createKeyScopeProvider,
+  createMemoryTenantStore,
   createMemoryWebhookStore,
+  createTenants,
   createWebhookSubscriptions,
 } from '@openwizard/http'
 import { z } from 'zod'
 import { fulfilment } from './fulfilment'
 
-/** What each demo token may do. A real `verify` reads this from the token. */
+/** What each person may do. A real `verify` reads this from the token of the sign-in. */
 export const SCOPES = {
   admin: [
     'orders:read',
@@ -18,16 +21,20 @@ export const SCOPES = {
     'orders:command',
     'orders:webhooks:read',
     'orders:webhooks:write',
+    'tenants:read',
+    'tenants:write',
   ],
-  support: ['orders:read', 'orders:webhooks:read'],
+  support: ['orders:read', 'orders:webhooks:read', 'tenants:read'],
 } as const
 export type Role = keyof typeof SCOPES
 const isRole = (token: string): token is Role => Object.hasOwn(SCOPES, token)
 
-const auth = createBearerScopeProvider<Role>({
-  verify: (token) =>
-    isRole(token) ? { tenantId: 'acme', principal: token, scopes: SCOPES[token] } : null,
-})
+const signIn = (token: string) =>
+  isRole(token) ? { tenantId: 'acme', principal: token, scopes: SCOPES[token] } : null
+
+/** People sign in with a token, and services with a key that `tenants` issued. */
+const store = createMemoryTenantStore()
+const auth = createKeyScopeProvider<Role>({ store, verify: signIn })
 
 const runs = new Map<string, Run<typeof fulfilment>>()
 const orders = createHTTP(fulfilment, {
@@ -70,19 +77,47 @@ const subscriptions = createWebhookSubscriptions({
   },
 })
 
-export const api = combineHTTP([orders, subscriptions])
+/** Only people reach these routes, so a service cannot give itself another scope. */
+const tenants = createTenants({
+  store,
+  auth: createBearerScopeProvider<Role>({ verify: signIn }),
+  grants: [orders, subscriptions],
+})
+
+export const api = combineHTTP([orders, subscriptions, tenants])
 export const document = api.openAPI({ title: 'Orders API', version: '1.0.0' })
 
-/** Two subscribers and a few deliveries, so the first screen has something to show. */
+async function call(method: string, path: string, body: unknown, token = 'admin') {
+  const response = await api.fetch(
+    new Request(`https://orders.example.com${path}`, {
+      method,
+      headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    }),
+  )
+  return (await response.json()).data
+}
+
+/** Tenants, subscribers and a few deliveries, so the first screen has something to show. */
 export async function seed(): Promise<void> {
+  await call('POST', '/tenants', { id: 'acme', name: 'Acme' })
+  const shop = await call('POST', '/tenants/acme/services', {
+    name: 'Web shop',
+    scopes: ['orders:create', 'orders:read'],
+  })
+  const { key } = await call('POST', `/tenants/acme/services/${shop.id}/keys`, {
+    expiresAt: Date.now() + 90 * 86_400_000,
+  })
+  await call('POST', '/api/orders', { sku: 'lamp', quantity: 1 }, key)
+  await call('POST', '/tenants/acme/services', {
+    name: 'Warehouse',
+    scopes: ['orders:read', 'orders:webhooks:read', 'orders:webhooks:write'],
+  })
+  await call('POST', '/tenants', { id: 'globex', name: 'Globex' })
+  await call('PATCH', '/tenants/globex', { status: 'suspended' })
+
   const subscribe = (endpoint: string, events: readonly string[], description: string) =>
-    api.fetch(
-      new Request('https://orders.example.com/subscriptions/orders', {
-        method: 'POST',
-        headers: { authorization: 'Bearer admin', 'content-type': 'application/json' },
-        body: JSON.stringify({ endpoint, events, description }),
-      }),
-    )
+    call('POST', '/subscriptions/orders', { endpoint, events, description })
   await subscribe('https://warehouse.example.com/hooks/orders', ['order.created'], 'Warehouse')
   await subscribe('https://down.example.com/hooks', ['order.shipped', 'order.cancelled'], 'Mailer')
   await publishShipped('1042')

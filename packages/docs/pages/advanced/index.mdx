@@ -32,6 +32,7 @@ The ledger can accept a request just before the worker crashes. Reuse the same k
 | A [projection](/advanced/client) sends only what it lists, but `input: true` sends a whole draft | List fields one by one. Test the JSON a client receives |
 | A projection, a correlation id and a webhook signature do not say who may open a run | Authenticate the caller and look the run up inside their tenant first |
 | [HTTP](/advanced/http) routes exist only for capabilities in `access` | Grant the smallest set |
+| The `tenants:write` scope can create a key for [any tenant](/advanced/tenants) | Give it to few people. Set an expiry on keys |
 | Devtools shows everything its source holds | Leave it out of production builds, or give it a mirror of a projection |
 
 ## Coordinate processes
@@ -39,7 +40,7 @@ The ledger can accept a request just before the worker crashes. Reuse the same k
 | Fact | Do |
 |---|---|
 | A core `Store` assumes one process per run | Use a [durable host](/advanced/server) when two processes can reach a run |
-| Memory stores coordinate one process | Use a database store for runs, HTTP idempotency and webhook subscriptions |
+| Memory stores coordinate one process | Use a database store for runs, HTTP idempotency, webhook subscriptions and tenants |
 | A run you `create` holds timers and listeners | Call `run.dispose()`, and `host.dispose()` on shutdown |
 
 See also [Examples](/examples).

@@ -36,15 +36,18 @@ Read the [HTTP reference](../docs/pages/packages/http.mdx).
 | `AnyHTTPResource` | interface | One generated route: a framework-neutral handler plus its OpenAPI operation. | [src](../../packages/http/src/http.ts#L17) |
 | `APIMaybePromise` | type | A value or promise-like value returned by an HTTP callback. | [src](../../packages/http/src/auth.ts#L4) |
 | `BearerScopeProviderOptions` | interface | Options for a scope provider that authenticates HTTP bearer tokens. | [src](../../packages/http/src/scopes.ts#L10) |
-| `combineHTTP` | function | Serve several sources (`createHTTP` results, `createWebhookSubscriptions`) as one handler with | [src](../../packages/http/src/combine.ts#L18) |
+| `combineHTTP` | function | Serve several sources (`createHTTP`, `createWebhookSubscriptions`, `createTenants`) as one | [src](../../packages/http/src/combine.ts#L18) |
 | `CombineHTTPOptions` | interface | Options of `combineHTTP`. | [src](../../packages/http/src/combine.ts#L7) |
 | `CORSOptions` | interface | Cross-origin access for browser clients (a Mirror over `httpTransport`, a SPA calling the run | [src](../../packages/http/src/cors.ts#L6) |
 | `createBearerScopeProvider` | function | Create a scope provider backed by the HTTP `Authorization: Bearer` header. | [src](../../packages/http/src/scopes.ts#L41) |
 | `createHTTP` | function | Generate the HTTP routes and the OpenAPI 3.1 document of a wizard: the run API (`runs`, | [src](../../packages/http/src/create-http.ts#L19) |
 | `CreateHTTPOptions` | type | Options of `createHTTP`: the run API, signed receivers, or both. | [src](../../packages/http/src/http-options.ts#L123) |
+| `createKeyScopeProvider` | function | Sign in the services of `createTenants` by the key in `Authorization: Bearer`. A key stops | [src](../../packages/http/src/tenant-key.ts#L36) |
 | `createMemoryIdempotencyStore` | function | In-process idempotency store. It only deduplicates within one process: share a database-backed | [src](../../packages/http/src/idempotency.ts#L64) |
+| `createMemoryTenantStore` | function | Tenants, services and keys in memory, for tests and local processes. | [src](../../packages/http/src/tenant-store.ts#L4) |
 | `createMemoryWebhookStore` | function | Create an in-memory store. Use a durable adapter in production. | [src](../../packages/http/src/outbound-store.ts#L253) |
 | `createOAuth2ScopeProvider` | function | Create an OAuth 2 scope provider whose flows and required scopes appear in OpenAPI. | [src](../../packages/http/src/scopes.ts#L56) |
+| `createTenants` | function | Routes to onboard the systems that call your API: create a tenant, add a service with the | [src](../../packages/http/src/tenants.ts#L15) |
 | `createWebhookSubscriptions` | function | Outbound webhooks for a declared set of public events: `publish` fans an event out to the | [src](../../packages/http/src/outbound.ts#L28) |
 | `DurableHostFailure` | interface | A refusal of a durable host's own gate (lease, version, dedupe), not of the run. | [src](../../packages/http/src/run-handle.ts#L11) |
 | `DurableRunHandle` | interface | A multi-owner host such as `@openwizard/durable`'s `DurableRunHost`. When `runs` or a | [src](../../packages/http/src/run-handle.ts#L24) |
@@ -56,11 +59,12 @@ Read the [HTTP reference](../docs/pages/packages/http.mdx).
 | `HTTPResourceMethod` | type | HTTP methods used by generated OpenWizard routes. | [src](../../packages/http/src/http.ts#L9) |
 | `HTTPRunAPIOptions` | interface | The run API of `createHTTP`: `runs`, `auth` and `access` turn it on together. Access is | [src](../../packages/http/src/http-options.ts#L104) |
 | `HTTPScopes` | interface | Scope overrides. Defaults: `<id>:read`, `<id>:create`, `<id>:command`. | [src](../../packages/http/src/http-options.ts#L57) |
-| `HTTPSource` | interface | Routes plus the OpenAPI components they reference: what `createHTTP` and | [src](../../packages/http/src/http.ts#L30) |
+| `HTTPSource` | interface | Routes plus the OpenAPI components they reference: what `createHTTP`, `createTenants` and | [src](../../packages/http/src/http.ts#L30) |
 | `IdempotencyClaim` | type | Result of claiming an idempotency key. | [src](../../packages/http/src/idempotency.ts#L12) |
 | `IdempotencyStore` | interface | Atomic idempotency records shared by signed receivers (keyed by `webhook-id`) and API writes | [src](../../packages/http/src/idempotency.ts#L27) |
 | `IdempotentResponse` | interface | A response stored under an idempotency key and replayed for repeats. | [src](../../packages/http/src/idempotency.ts#L6) |
 | `JSONSchema` | type | A JSON Schema (draft 2020-12, the OpenAPI 3.1 dialect) object. | [src](../../packages/http/src/openapi-types.ts#L2) |
+| `KeyScopeProviderOptions` | interface | Options of `createKeyScopeProvider`. | [src](../../packages/http/src/tenant-key.ts#L18) |
 | `MemoryIdempotencyStoreOptions` | interface | Options of `createMemoryIdempotencyStore`. | [src](../../packages/http/src/idempotency.ts#L44) |
 | `MemoryWebhookStore` | class | In-memory subscription store and delivery queue for tests and local processes. | [src](../../packages/http/src/outbound-store.ts#L14) |
 | `OAuth2ScopeProviderOptions` | interface | Options for bearer authentication documented as an OpenAPI OAuth 2 security scheme. | [src](../../packages/http/src/scopes.ts#L24) |
@@ -84,10 +88,26 @@ Read the [HTTP reference](../docs/pages/packages/http.mdx).
 | `ScopeIdentity` | interface | An authenticated tenant, caller, and the exact scopes granted to it. | [src](../../packages/http/src/auth.ts#L7) |
 | `ScopeProvider` | interface | Pluggable authentication and scope authorization for generated routes. | [src](../../packages/http/src/auth.ts#L34) |
 | `ScopeProviderDocumentation` | interface | OpenAPI and HTTP challenge metadata for a scope provider. | [src](../../packages/http/src/auth.ts#L27) |
+| `ServicePrincipal` | interface | The service behind a request that carried one of its keys. | [src](../../packages/http/src/tenant-key.ts#L10) |
 | `signWebhook` | function | Sign a message as a Standard Webhooks sender: returns the headers to send with `body`. | [src](../../packages/http/src/signature.ts#L29) |
 | `SignWebhookInput` | interface | Input of `signWebhook`. | [src](../../packages/http/src/signature.ts#L14) |
 | `StandardWebhookEnvelope` | interface | The signed JSON envelope a receiver accepts. | [src](../../packages/http/src/receive-types.ts#L6) |
 | `StepAccessFor` | type | Capabilities available on a specific step, narrowed by kind and capabilities. | [src](../../packages/http/src/http-options.ts#L35) |
+| `Tenant` | interface | One customer, team or partner. Its id is the `tenantId` your `runs.get` receives. | [src](../../packages/http/src/tenant-types.ts#L8) |
+| `TenantAuthorizationContext` | interface | Context passed to the authorization callback of `createTenants`. | [src](../../packages/http/src/tenant-types.ts#L110) |
+| `TenantFailureContext` | interface | Context of an unexpected failure of the tenant management API. | [src](../../packages/http/src/tenant-types.ts#L131) |
+| `TenantKey` | interface | Stored key of a service. The key itself is never stored, only its SHA-256 hash. | [src](../../packages/http/src/tenant-types.ts#L28) |
+| `TenantKeyOwner` | interface | A key with the service and the tenant it belongs to. | [src](../../packages/http/src/tenant-types.ts#L59) |
+| `TenantKeyView` | type | Key data safe to return through the management API. | [src](../../packages/http/src/tenant-types.ts#L44) |
+| `TenantOperation` | type | Operation of the tenant management API passed to authorization callbacks. | [src](../../packages/http/src/tenant-types.ts#L96) |
+| `TenantPatch` | interface | Mutable fields of a stored tenant. | [src](../../packages/http/src/tenant-types.ts#L47) |
+| `Tenants` | interface | The tenant management API. Serve it with `combineHTTP([http, tenants])`. | [src](../../packages/http/src/tenant-types.ts#L160) |
+| `TenantScopes` | interface | Scope overrides for the tenant management API. | [src](../../packages/http/src/tenant-types.ts#L123) |
+| `TenantService` | interface | One system of a tenant that calls the API, and the scopes each of its keys has. | [src](../../packages/http/src/tenant-types.ts#L17) |
+| `TenantServicePatch` | interface | Mutable fields of a stored service. | [src](../../packages/http/src/tenant-types.ts#L54) |
+| `TenantsOptions` | interface | Options of `createTenants`. | [src](../../packages/http/src/tenant-types.ts#L139) |
+| `TenantStatus` | type | `suspended` closes every key below it, until it is `active` again. | [src](../../packages/http/src/tenant-types.ts#L5) |
+| `TenantStore` | interface | Storage contract for tenants, their services and the keys of each service. | [src](../../packages/http/src/tenant-types.ts#L66) |
 | `validateWebhookEndpoint` | function | Parse an outbound callback URL and reject obvious SSRF targets. | [src](../../packages/http/src/endpoint.ts#L15) |
 | `VerifiedWebhookDelivery` | interface | A verified delivery passed to run resolution and correlation callbacks. | [src](../../packages/http/src/receive-types.ts#L37) |
 | `WebhookDelivery` | interface | Durable queue record and delivery audit entry. | [src](../../packages/http/src/outbound-types.ts#L67) |

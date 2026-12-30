@@ -23,12 +23,14 @@ export default { fetch: http.fetch }
 | Export | Meaning |
 |---|---|
 | `createHTTP(wizard, options)` | The routes of one wizard. Returns `{ fetch, openAPI, wizard }` |
-| `combineHTTP(sources, { cors? })` | Several results of `createHTTP` and `createWebhookSubscriptions` as one handler and one document |
+| `combineHTTP(sources, { cors? })` | Several results of `createHTTP`, `createWebhookSubscriptions` and `createTenants` as one handler and one document |
 | `createBearerScopeProvider({ verify })`, `createOAuth2ScopeProvider({ verify, flows })` | Turn a bearer token into `{ tenantId, principal, scopes }` |
+| `createTenants({ store, auth, grants })` | Routes to onboard tenants, give their services scopes and issue keys |
+| `createKeyScopeProvider({ store, verify? })` | Turns an issued key into `{ tenantId, principal, scopes }` |
 | `createWebhookSubscriptions(options)` | Outgoing webhooks that tenants subscribe to |
 | `signWebhook({ secret, id, body })` | The three signature headers for a body |
 | `validateWebhookEndpoint(url)` | Rejects a callback URL that points at a local or private address |
-| `createMemoryIdempotencyStore()`, `createMemoryWebhookStore()` | Stores in memory, for tests and one process |
+| `createMemoryIdempotencyStore()`, `createMemoryWebhookStore()`, `createMemoryTenantStore()` | Stores in memory, for tests and one process |
 | `httpTransport(url, { headers?, fetch? })` | A mirror transport, from `@openwizard/http/client` |
 | `withNitro(config, { http, source })` | Adds the routes to a Nitro config, from `@openwizard/http/nitro` |
 
@@ -85,6 +87,35 @@ await subscriptions.work()
 - Tenants manage their subscriptions under `/subscriptions/<id>`, or in the [admin screens](/packages/admin).
 - `publish` queues one delivery for each matching subscription. `work()` sends the queued deliveries, signed. Call it from a worker or a timer.
 - A delivery is tried 8 times by default. Change that with `delivery`.
+
+## Issue keys
+
+[Onboard tenants](/advanced/tenants) has a complete example and the routes.
+
+| Option of `createTenants` | Meaning |
+|---|---|
+| `store` | Required. The same store as `createKeyScopeProvider` |
+| `auth` | Required. Signs in the people who manage tenants |
+| `grants` | Required. The routes a service may call, such as `[http, subscriptions]` |
+| `path` | Default `/tenants` |
+| `scopes` | `{ read, write }`. Default `tenants:read`, `tenants:write` |
+| `authorize` | A policy beyond scopes. Receives the caller, the operation and the tenant it wants |
+| `maxBodyBytes` | Default 64 KiB |
+| `onError` | Called for an unexpected failure. The caller gets a 500 |
+
+## Write a tenant store
+
+| Method | Must |
+|---|---|
+| `createTenant(tenant)` | Return `false` when the id is taken. Check and write in one atomic operation |
+| `getTenant`, `getService`, `updateTenant`, `updateService` | Return `undefined` for an id that does not exist, or a service of another tenant |
+| `listTenants`, `listServices`, `listKeys` | Return the oldest first |
+| `createService`, `createKey` | Store the record |
+| `revokeKey(tenantId, serviceId, keyId, revokedAt)` | Keep the first `revokedAt` of a key that is already revoked |
+| `findKey(keyId)` | Return `{ key, service, tenant }` in one read. It runs for every request that carries a key |
+| `touchKey(keyId, lastUsedAt)` | Set the time of last use. It runs at most once a minute for each key and process |
+
+Do not cache `findKey`, or a revoked key works until the cache expires.
 
 ## Write an idempotency store
 
