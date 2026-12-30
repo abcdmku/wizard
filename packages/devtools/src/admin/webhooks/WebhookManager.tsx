@@ -1,12 +1,12 @@
 /** `<WebhookManager>`: the subscriptions of the signed-in tenant, and what was sent to each. */
-import type { WebhookSubscriptionStatus, WebhookSubscriptionView } from '@openwizard/http'
+import type { WebhookSubscriptionStatus } from '@openwizard/http'
 import { type CSSProperties, type ReactElement, type ReactNode, useMemo, useState } from 'react'
 import type { DevtoolsTheme } from '../../types'
 import { CopyButton, IconButton } from '../../ui/IconButton'
 import { Root } from '../../ui/Root'
 import { type AdminConnection, useCall } from '../connection'
 import { Chip, Choice, Pills, Problem, Row, Screen, Split } from '../parts'
-import { useLoad } from '../use-load'
+import { useList } from '../use-load'
 import { SubscriptionDetail } from './SubscriptionDetail'
 import { SubscriptionForm } from './SubscriptionForm'
 import {
@@ -65,18 +65,12 @@ export function WebhookScreen({
   const [status, setStatus] = useState<WebhookSubscriptionStatus | ''>('')
   const [open, setOpen] = useState<Open>()
   const [secret, setSecret] = useState<{ readonly id: string; readonly value: string }>()
-  const list = useLoad(`${event} ${status}`, (signal) => api.list({ event, status }, signal))
-  const shown = list.data ?? []
+  const list = useList(`${event} ${status}`, (signal) => api.list({ event, status }, signal))
+  const { all: shown, put } = list
   const selected =
     open?.at === 'new' ? undefined : (shown.find((one) => one.id === open?.id) ?? shown[0])
 
   const show = (id: string) => setOpen({ at: 'detail', id })
-  const put = (next: WebhookSubscriptionView) =>
-    list.replace((all) =>
-      all.some((one) => one.id === next.id)
-        ? all.map((one) => (one.id === next.id ? next : one))
-        : [next, ...all],
-    )
   const create = async (input: SubscriptionInput) => {
     const { secret: value, ...next } = await api.create(input)
     put(next)
@@ -180,7 +174,7 @@ export function WebhookScreen({
             onChange={put}
             onSecret={(value) => setSecret({ id: selected.id, value })}
             onRemove={() => {
-              list.replace((all) => all.filter((one) => one.id !== selected.id))
+              list.remove(selected.id)
               setOpen(undefined)
             }}
           >

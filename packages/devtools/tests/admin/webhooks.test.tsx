@@ -43,6 +43,34 @@ describe('a new subscription', () => {
     expect(document.body.textContent).not.toContain('whsec_')
   })
 
+  it.each([
+    ['is still loading', () => new Promise<Response>(() => {})],
+    ['did not load', async () => new Response(null, { status: 503 })],
+  ])('shows its secret when the list %s, and can still be changed', async (_, answerList) => {
+    show({
+      fetch: async (request) =>
+        request.method === 'GET' && new URL(request.url).pathname === '/subscriptions/orders'
+          ? answerList()
+          : api.fetch(request),
+    })
+    press('New subscription')
+    type('Endpoint', 'https://hooks.example.com/orders')
+    fireEvent.click(screen.getByLabelText('All events'))
+    press('Create')
+    const shown = within(await detail('https://hooks.example.com/orders'))
+    expect(shown.getByRole('region', { name: 'Signing secret' }).textContent).toContain('whsec_')
+    press('Pause')
+    press('Pause')
+    expect(await shown.findByText('Paused')).toBeTruthy()
+    press('Delete')
+    press('Delete')
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('article', { name: 'https://hooks.example.com/orders' }),
+      ).toBeNull(),
+    )
+  })
+
   it('keeps what was typed when the API refuses it, and says why', async () => {
     show()
     press('New subscription')
