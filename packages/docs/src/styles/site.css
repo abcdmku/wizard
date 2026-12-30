@@ -6,7 +6,7 @@
   align-items: center;
   gap: 28px;
   height: var(--header);
-  padding-inline: var(--gutter);
+  padding-inline: max(var(--gutter), calc((100% - var(--page)) / 2 + var(--gutter)));
   border-bottom: 1px solid var(--line);
   background: var(--bg);
 }
@@ -44,6 +44,8 @@
   display: flex;
   align-items: center;
   gap: 2px;
+  /* The icon, not its hover area, ends at the edge of the content. */
+  margin-right: -8px;
 }
 .site-tool {
   display: grid;

@@ -1,11 +1,8 @@
 .docs-body {
   display: grid;
-  grid-template-columns: 252px minmax(0, 1fr) 236px;
-  max-width: 1400px;
+  grid-template-columns: 236px minmax(0, 1fr) 220px;
+  max-width: var(--page);
   margin-inline: auto;
-}
-.docs-side {
-  border-right: 1px solid var(--line);
 }
 .docs-side .docs-nav,
 .toc {
@@ -16,7 +13,8 @@
   scrollbar-width: none;
 }
 .docs-side .docs-nav {
-  padding: 26px 16px 48px var(--gutter);
+  /* Link text starts under the logo. */
+  padding: 26px 0 48px calc(var(--gutter) - 10px);
 }
 .docs-nav section + section {
   margin-top: 22px;
@@ -135,7 +133,7 @@
 
 @media (max-width: 1180px) {
   .docs-body {
-    grid-template-columns: 252px minmax(0, 1fr);
+    grid-template-columns: 236px minmax(0, 1fr);
   }
   .docs-toc {
     display: none;

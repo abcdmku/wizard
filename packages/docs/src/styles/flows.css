@@ -1,6 +1,6 @@
 .flow-index,
 .flow-page {
-  max-width: 1120px;
+  max-width: var(--page);
   margin-inline: auto;
   padding: 44px var(--gutter) 88px;
 }

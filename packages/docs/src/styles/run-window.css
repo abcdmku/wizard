@@ -1,6 +1,6 @@
 /* The live run on the landing page: code, a timeline of the steps and the event log */
 .run-window {
-  padding: 0 clamp(10px, 2vw, 24px) clamp(48px, 6vw, 80px);
+  padding-bottom: clamp(48px, 6vw, 80px);
 }
 .run-window .frame {
   box-shadow: 0 30px 80px -40px rgb(0 0 0 / 0.35);

@@ -42,7 +42,8 @@
   --wait: #8f5606;
   --bad: #dc2626;
   --header: 56px;
-  --page: 1200px;
+  /* Landing page, docs, flows and the header all share this width. */
+  --page: 1280px;
   --gutter: clamp(16px, 4vw, 32px);
 }
 .dark {
