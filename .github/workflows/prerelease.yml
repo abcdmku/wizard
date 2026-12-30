@@ -1,0 +1,62 @@
+name: Publish next
+
+on:
+  push:
+    tags: ['v*-next.*']
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency: npm-prerelease
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Require a versioned v3 commit
+        run: |
+          test "$GITHUB_SHA" = "$(git rev-parse origin/v3)"
+          test "$GITHUB_REF_NAME" = "v$(jq -r .version packages/core/package.json)"
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          registry-url: https://registry.npmjs.org
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm release:check
+      - name: Pack only the tagged prerelease
+        run: |
+          pnpm exec changeset publish-plan --output "$RUNNER_TEMP/plan.json"
+          jq -e --arg v "${GITHUB_REF_NAME#v}" '
+            all(.plan[][] | select(.kind == "publish");
+              (.name | startswith("@openwizard/")) and .version == $v and .tag == "next")
+          ' "$RUNNER_TEMP/plan.json"
+          pnpm exec changeset pack --from-publish-plan "$RUNNER_TEMP/plan.json" --out-dir "$RUNNER_TEMP/packed"
+      - name: Publish with npm provenance
+        run: |
+          npm whoami
+          pnpm release:publish --no-git-tag --from-pack-dir "$RUNNER_TEMP/packed"
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_API_KEY }}
+          NPM_CONFIG_PROVENANCE: 'true'
+      - name: Keep default installs on the current prerelease until a stable version ships
+        run: |
+          version=${GITHUB_REF_NAME#v}
+          for manifest in packages/*/package.json; do
+            name=$(jq -r --arg v "$version" 'select(.private != true and .version == $v) | .name' "$manifest")
+            [[ -n "$name" ]] || continue
+            current=$(npm view "$name" dist-tags.latest --prefer-online)
+            if [[ "$current" == "${version%-next.*}-next."* && "$current" != "$version" ]]; then
+              printf '%s\n' "$current" "$version" | sort -VC
+              test "$(npm view "$name" dist-tags.next --prefer-online)" = "$version"
+              npm dist-tag add "$name@$version" latest
+            fi
+          done
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_API_KEY }}

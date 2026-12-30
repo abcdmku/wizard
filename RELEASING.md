@@ -7,8 +7,8 @@ validated for the Node 20 runtime in CI.
 
 ## Before a release
 
-1. Confirm the intended public packages and npm scope access. Keep `NPM_TOKEN`
-   only in GitHub Actions secrets. Never commit registry credentials.
+1. Confirm the intended public packages and npm scope access. The prerelease
+   workflow uses the `NPM_API_KEY` secret in GitHub Actions. Never commit registry credentials.
 2. Install with the locked toolchain and run the complete gate:
 
    ```bash
@@ -41,10 +41,15 @@ git add .changeset packages package.json pnpm-lock.yaml
 git commit -m "chore: prepare next prerelease"
 ```
 
-After the release commit is approved, `pnpm release:publish` publishes the
-Changesets prerelease versions under the `next` dist-tag. Do not run that
-command until npm ownership, credentials and the package diff have been
-verified.
+Skip `pre enter` when `.changeset/pre.json` already selects `next`. Check
+`pnpm exec changeset publish-plan` against the intended packages and versions.
+After verifying the release commit, npm ownership and credentials, push the
+commit to `v3`. Pushing the matching Git tag (for example, `v0.1.0-next.2`)
+starts [Publish next](.github/workflows/prerelease.yml) at the tip of `v3`.
+It reruns the release checks, packs the planned packages and publishes with
+provenance under `next`. It advances `latest` only when it already points to
+an earlier `next` in the same version series. After checking npm, run
+`pnpm exec changeset git-tag` and push the new package tags.
 
 ## Stable release
 
@@ -61,7 +66,7 @@ git commit -m "chore: prepare 0.1.0"
 git push origin main
 ```
 
-The release workflow runs only on `main`. `changesets/action` first creates or
+The stable release workflow runs only on `main`. `changesets/action` first creates or
 updates the release PR. After that PR is merged, the workflow publishes with
 provenance and creates the version tag (expected: `v0.1.0`). The workflow uses
 `NODE_AUTH_TOKEN` for npm registry authentication and `id-token: write` plus
