@@ -35,6 +35,23 @@ declare module 'virtual:docs-manifest' {
   export const docsNavItems: readonly DocsNavItem[]
 }
 
+declare module 'virtual:flows' {
+  import type { Manifest } from '@openwizard/core/inspect'
+
+  export interface FlowEntry {
+    readonly slug: string
+    /** Repository path of the definition, and the name it is exported under. */
+    readonly source: string
+    readonly name: string
+    readonly graph: Manifest
+    /** Titles of the cases that run this wizard in the end-to-end suite. */
+    readonly cases: readonly string[]
+    /** Number of routes the planner found through the declared choices. */
+    readonly routes: number
+  }
+  export const flows: readonly FlowEntry[]
+}
+
 declare module 'virtual:monaco-libs' {
   /** `file:///node_modules/…` URI → declaration file contents. */
   export const monacoLibs: Readonly<Record<string, string>>

@@ -1,31 +1,76 @@
 # Quickstart
 
-Install OpenWizard, define a wizard, run it and read the result.
+Build a one-step workflow that checks a name and returns a greeting. [Try it in the playground](/playground?example=01-happy-path) or run it in a local TypeScript project.
+
+```ts file="packages/docs/snippets/learn/factory.ts" lines="1-13,15-16" title="hello.ts"
+```
+
+A **wizard** describes the work. A **run** executes it with a specific input.
 
 ## Install
+
+<Tabs items={['npm', 'pnpm', 'yarn']}>
+<Tab>
 
 ```sh
 npm install @openwizard/core zod
 ```
 
-OpenWizard runs on Node.js 20 or newer and in browsers. Zod is optional. Any [Standard Schema](https://standardschema.dev) validator works.
+</Tab>
+<Tab>
 
-## Define and run a wizard
-
-```ts file="packages/docs/snippets/learn/factory.ts" lines="1-10,12-13"
+```sh
+pnpm add @openwizard/core zod
 ```
 
-Save the file as `hello.ts` and run `npx tsx hello.ts`. It prints `Hello, Ada!`.
+</Tab>
+<Tab>
 
-- `defineWizard` returns a wizard. It is a definition, and each call to `runSync` is a separate run.
-- `context` is the schema of the input a run starts with.
-- `step({ run })` runs a function. The return value is the step's output.
-- The output of the last step is the wizard's output.
-- `runSync` returns an outcome. Check `status` before you read `output`.
-- For async steps call `await hello.run({ name: 'Ada' })`. `runSync` throws `SYNC_VIOLATION` when a step returns a promise.
+```sh
+yarn add @openwizard/core zod
+```
 
-## Next
+</Tab>
+</Tabs>
 
-- [Guide](/learn). Ten short pages, read in order.
-- [Playground](/playground). Edit and run a wizard in the browser.
-- [Reference](/packages). Every option of every package.
+OpenWizard runs in browsers and on Node.js 20 or newer. This example uses Zod to validate input. You can bring any [Standard Schema](https://standardschema.dev) validator.
+
+## Run it
+
+Save the code above as `hello.ts`.
+
+```sh
+npx tsx hello.ts
+```
+
+You should see **Hello, Ada!** Change the name and run the command again. The same definition starts a fresh run each time.
+
+<Steps>
+<Step title="Validate the input">
+
+The `context` schema requires a string called `name`. Every step can read the validated context.
+
+</Step>
+<Step title="Run the greeting">
+
+The `greet` step receives `context` and returns a string. In this wizard, that string is also the result of the run.
+
+</Step>
+<Step title="Read the result">
+
+Check `result.status` before using `result.output`. A run can also fail or stop to wait for input.
+
+</Step>
+</Steps>
+
+<Callout type="tip" title="Calling an API?">
+
+Use `await hello.run({ name: 'Ada' })` for asynchronous work. Keep `runSync` for workflows that finish synchronously.
+
+</Callout>
+
+## Where to go next
+
+- [Connect steps](/learn) and supply a service through `deps`.
+- [Collect a form](/learn/forms) and validate a draft.
+- [Read a complete workflow](/examples) with payment, shipping and a recovery path.

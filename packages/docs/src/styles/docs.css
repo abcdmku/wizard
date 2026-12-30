@@ -1,0 +1,154 @@
+.docs-body {
+  display: grid;
+  grid-template-columns: 252px minmax(0, 1fr) 236px;
+  max-width: 1400px;
+  margin-inline: auto;
+}
+.docs-side {
+  border-right: 1px solid var(--line);
+}
+.docs-side .docs-nav,
+.toc {
+  position: sticky;
+  top: var(--header);
+  max-height: calc(100vh - var(--header));
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.docs-side .docs-nav {
+  padding: 26px 16px 48px var(--gutter);
+}
+.docs-nav section + section {
+  margin-top: 22px;
+}
+.docs-nav h2,
+.toc h2 {
+  margin-bottom: 6px;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 550;
+}
+.docs-nav h2 {
+  padding-left: 10px;
+}
+.docs-nav a {
+  display: block;
+  padding: 5px 10px;
+  border-radius: 7px;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.45;
+}
+.docs-nav a:hover {
+  color: var(--ink);
+}
+.docs-nav a[aria-current="page"] {
+  background: var(--raised);
+  color: var(--ink);
+  font-weight: 500;
+}
+.docs-body > main {
+  min-width: 0;
+  max-width: 824px;
+  width: 100%;
+  margin-inline: auto;
+  padding: 38px clamp(16px, 4vw, 44px) 80px;
+}
+.docs-section {
+  margin-bottom: 8px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.toc {
+  padding: 32px var(--gutter) 40px 8px;
+}
+.toc a {
+  display: block;
+  padding: 4px 0 4px 12px;
+  border-left: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.toc a:hover {
+  color: var(--ink);
+}
+.toc a[aria-current] {
+  border-left-color: var(--ink);
+  color: var(--ink);
+}
+
+.page-head h1 {
+  overflow-wrap: anywhere;
+  color: var(--ink);
+  font-size: clamp(30px, 3.2vw, 38px);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+.page-head p {
+  margin-top: 12px;
+  color: var(--muted);
+  font-size: 17px;
+  line-height: 1.6;
+}
+
+.pager {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 72px;
+}
+.pager a {
+  padding: 13px 16px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 500;
+}
+.pager a:hover {
+  border-color: var(--line-strong);
+  background: var(--panel);
+}
+.pager span {
+  display: block;
+  margin-bottom: 2px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 400;
+}
+.pager [data-direction="Next"] {
+  grid-column: 2;
+  text-align: right;
+}
+.docs-edit {
+  display: inline-block;
+  margin-top: 26px;
+  color: var(--muted);
+  font-size: 13.5px;
+}
+.docs-edit:hover {
+  color: var(--ink);
+}
+
+@media (max-width: 1180px) {
+  .docs-body {
+    grid-template-columns: 252px minmax(0, 1fr);
+  }
+  .docs-toc {
+    display: none;
+  }
+}
+@media (max-width: 860px) {
+  .docs-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .docs-side {
+    display: none;
+  }
+  .docs-body > main {
+    padding-top: 26px;
+  }
+}

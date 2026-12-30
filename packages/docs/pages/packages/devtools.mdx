@@ -1,6 +1,6 @@
 # Devtools
 
-`@openwizard/devtools` shows a run's graph, steps, events and history in a React panel.
+`@openwizard/devtools` is a React panel that says where a run is and why it is stuck.
 
 ```sh
 npm install @openwizard/devtools
@@ -8,30 +8,113 @@ npm install @openwizard/devtools
 
 React 18 and 19 are supported.
 
-```tsx file="packages/docs/snippets/packages/devtools.tsx"
+```tsx file="packages/docs/snippets/packages/devtools.tsx" lines="1-8"
 ```
 
-The panel starts closed. `Ctrl+Shift+D` opens it. Select a step in the graph to see its record, and drag the timeline to see the state at an earlier event.
+## Try it
+
+<DevtoolsDemo />
+
+Approve the order when it waits, then drag the timeline back.
+
+## Read the panel
+
+The panel starts closed, as a small button that says what the run is doing. Press it or `Ctrl+Shift+D` to open it. The step pane shows the step that holds the run, until you select another one on the map.
+
+| Part | Shows |
+|---|---|
+| Header | The run, its status and one sentence that says why it is there |
+| Timeline | One segment per event: blue ran, amber waited, red failed, green finished |
+| Map | One row per step, with a bar for the time it was at work. A striped bar is a wait |
+| Step | The state and the reason, attempts, input, output and links to the steps around it |
+| Events | One line per event. Filter by text, step or kind, and copy a line or all of them |
+
+## Go back in time
+
+Drag the timeline, or press an event. The sentence, the map and the step show the run as it was at that moment. **Play** replays the run from the start. Nothing runs again, because each state is rebuilt from recorded events. Pass `context` if the panel can mount after the run starts, or the history begins where the panel did.
+
+## Read a large flow
+
+- **Focus the path.** Select a step. The steps that cannot lead to it or follow from it fade.
+- **Fold.** A child wizard folds into one row, which shows the worst state inside it.
+- **Find a step.** Type a part of a name, an event or a note, and press `Enter` for the next match.
+- **Follow the run.** The map scrolls to the active step until you scroll or select a step.
+
+On the map, `Up` and `Down` move, `Right` and `Left` unfold and fold, `Enter` selects, `Escape` clears and `/` finds.
+
+## Configure it
+
+```tsx file="packages/docs/snippets/packages/devtools.tsx" lines="10-24"
+```
 
 | Prop of `Devtools` | Meaning |
 |---|---|
 | `source` | Required. A run or a mirror |
 | `wizard`, `graph` | The wizard, or its manifest from `inspect(wizard)`. Needed with a mirror |
-| `defaultOpen` | Start open |
-| `position`, `defaultSize` | `'bottom'` or `'right'`, and the size in pixels |
+| `context` | The input the run was created with |
+| `title`, `maxEvents` | Another name for the run, and how much history to keep |
 | `hotkey` | The shortcut that toggles the panel. `false` turns it off |
-| `theme` | `'light'`, `'dark'` or `'system'` |
-| `context` | The input the run was created with. Lets the timeline go back to the first event |
-| `maxEvents` | Events the panel keeps |
-| `title` | Text in the panel header |
+| `view` | Settings your app holds. The reader cannot change them |
+| `defaultView` | What the other settings start as |
+| `onViewChange` | Receives all settings after each change |
+| `storageKey` | Where `localStorage` remembers the settings. `false` forgets them |
+| `actions` | Your buttons in the header. Receives `{ status, step, isPast }` |
+| `renderValue` | Draws an input or output. Return `undefined` to keep the JSON |
+| `redact` | Called with each `(key, value)`. Returns what may be shown |
 
-| Export | Meaning |
+`redact` also applies to the sentences, the events and copied text. It receives every string, so it can check the value as well as the key: an error message may repeat an address that you hide elsewhere.
+
+## Settings
+
+The **View** menu changes most of these. Each one works in `view` and in `defaultView`. To control a setting yourself, pass it in `view` and store what `onViewChange` reports.
+
+| Setting | Values | Starts as |
+|---|---|---|
+| `open` | `true`, `false` | `false` |
+| `position` | `'bottom'`, `'left'`, `'right'` | `'bottom'` |
+| `height`, `width` | Pixels, docked to the bottom or to a side | `420`, `480` |
+| `full` | Fill the window | `false` |
+| `panes` | The panes to show, in order | `['map', 'step', 'events']` |
+| `paneSizes` | Room of each pane, relative to the others | `{ map: 6, step: 4, events: 4 }` |
+| `theme` | `'system'`, `'light'`, `'dark'` | `'system'` |
+| `density` | `'compact'`, `'comfortable'` with descriptions | `'compact'` |
+| `focus`, `follow` | Focus the path, follow the run | `true` |
+| `fold` | Fold every child wizard | `false` |
+| `folds` | Child wizards that differ from `fold`, by step key | `{}` |
+| `selected` | A step key such as `'pack/label'`, or `null` | `null` |
+| `find` | Text to find a step by | `''` |
+| `filter` | `{ text, step, kind }` for the events | `{}` |
+
+`selected`, `find` and `filter` are not remembered.
+
+## Theme
+
+Set these CSS variables on `.owd`. A value can use `light-dark()` to differ between the themes.
+
+| Variable | Colours |
 |---|---|
-| `WizardGraph`, `StepInspector`, `EventLog`, `Timeline` | The parts of the panel, as components |
-| `buildGraphModel(manifest)`, `layoutGraph(model)` | The graph and its layout, for your own renderer |
-| `isRunSource(source)` | Tells a run from a mirror |
+| `--owd-bg`, `--owd-panel`, `--owd-raised` | Panes, the bar behind the timeline and boxes, pressed controls |
+| `--owd-line`, `--owd-line-strong` | Borders, and the lines of the map |
+| `--owd-ink`, `--owd-text`, `--owd-muted`, `--owd-faint` | Text, from strongest to faded |
+| `--owd-run`, `--owd-wait`, `--owd-ok`, `--owd-bad` | Running, waiting, done and failed |
 
-- Over a mirror the panel shows the graph and the step inspector. The event log and the timeline need a run.
-- The panel shows everything its source holds. In a browser, give it a mirror of a [projection](/advanced/client), or leave it out of production builds.
+`--owd-font` and `--owd-mono` set the fonts, `--owd-radius` the corners of controls and `--owd-z` the stacking order.
+
+## Use one part
+
+| Export | Shows |
+|---|---|
+| `WizardGraph` | The map of a wizard, with a run on it if you pass `statuses` |
+| `StepInspector` | One step. `onSelect` turns the steps around it into buttons |
+| `EventLog` | The events as sentences |
+| `Timeline` | The timeline. `onScrub` receives the run as it was |
+| `collectStatuses(snapshot)` | The `statuses` and `childPaths` for `WizardGraph` |
+
+`WizardGraph` takes `density`, `focus`, `fold`, `follow`, `folds`, `find` and `selected` as props of their own. It keeps the last three itself unless you pass them, and reports them with `onFoldsChange`, `onFindChange` and `onSelect`. `EventLog` does the same with `filter` and `onFilterChange`. To draw your own map, use `toFlowMap` from [`@openwizard/core/inspect`](/packages/core).
+
+## Mirrors and production
+
+- A mirror shows the sentence, the map and the step. The timeline and the events need a run.
+- The panel shows everything its source holds. In a browser, give it a mirror of a [projection](/advanced/client), hide values with `redact`, or leave it out of production builds.
 
 Full signatures are in the [generated reference](/typedoc/modules/_openwizard_devtools.html).

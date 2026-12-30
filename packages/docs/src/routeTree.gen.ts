@@ -12,6 +12,8 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as SplatRouteImport } from './routes/$'
 import { Route as PlaygroundRouteImport } from './routes/playground'
+import { Route as FlowsIndexRouteImport } from './routes/flows.index'
+import { Route as FlowsSlugRouteImport } from './routes/flows.$slug'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -28,35 +30,53 @@ const PlaygroundRoute = PlaygroundRouteImport.update({
   path: '/playground',
   getParentRoute: () => rootRouteImport,
 } as any)
+const FlowsIndexRoute = FlowsIndexRouteImport.update({
+  id: '/flows/',
+  path: '/flows/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FlowsSlugRoute = FlowsSlugRouteImport.update({
+  id: '/flows/$slug',
+  path: '/flows/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/$': typeof SplatRoute
   '/playground': typeof PlaygroundRoute
+  '/flows/$slug': typeof FlowsSlugRoute
+  '/flows/': typeof FlowsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/$': typeof SplatRoute
   '/playground': typeof PlaygroundRoute
+  '/flows/$slug': typeof FlowsSlugRoute
+  '/flows': typeof FlowsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/$': typeof SplatRoute
   '/playground': typeof PlaygroundRoute
+  '/flows/$slug': typeof FlowsSlugRoute
+  '/flows/': typeof FlowsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/$' | '/playground'
+  fullPaths: '/' | '/$' | '/playground' | '/flows/$slug' | '/flows/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/$' | '/playground'
-  id: '__root__' | '/' | '/$' | '/playground'
+  to: '/' | '/$' | '/playground' | '/flows/$slug' | '/flows'
+  id: '__root__' | '/' | '/$' | '/playground' | '/flows/$slug' | '/flows/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   SplatRoute: typeof SplatRoute
   PlaygroundRoute: typeof PlaygroundRoute
+  FlowsSlugRoute: typeof FlowsSlugRoute
+  FlowsIndexRoute: typeof FlowsIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -82,6 +102,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PlaygroundRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/flows/': {
+      id: '/flows/'
+      path: '/flows'
+      fullPath: '/flows/'
+      preLoaderRoute: typeof FlowsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/flows/$slug': {
+      id: '/flows/$slug'
+      path: '/flows/$slug'
+      fullPath: '/flows/$slug'
+      preLoaderRoute: typeof FlowsSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -89,6 +123,8 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   SplatRoute: SplatRoute,
   PlaygroundRoute: PlaygroundRoute,
+  FlowsSlugRoute: FlowsSlugRoute,
+  FlowsIndexRoute: FlowsIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

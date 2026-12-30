@@ -1,0 +1,208 @@
+/* Controls for looking at a flow: find, view settings and pane edges */
+.flow-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 48px;
+  padding-inline: 8px;
+  border-bottom: 1px solid var(--line);
+}
+.find-step {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  height: 32px;
+  padding-inline: 8px 10px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  color: var(--muted);
+}
+.find-step:focus-within {
+  border-color: var(--line-strong);
+}
+.find-step svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+.find-step input {
+  flex: 1;
+  min-width: 0;
+  background: none;
+  color: var(--ink);
+  font-size: 14px;
+  outline: none;
+}
+.find-step input::placeholder {
+  color: var(--muted);
+}
+.find-step input::-webkit-search-cancel-button {
+  display: none;
+}
+.find-step span {
+  min-width: 58px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.view-menu {
+  position: relative;
+}
+.view-menu > summary {
+  list-style: none;
+  cursor: pointer;
+  user-select: none;
+}
+.view-menu > summary::-webkit-details-marker {
+  display: none;
+}
+.view-menu > div {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 30;
+  width: 318px;
+  padding: 6px;
+  border: 1px solid var(--line-strong);
+  border-radius: 11px;
+  background: var(--bg);
+  box-shadow: 0 18px 44px -14px rgb(0 0 0 / 0.42);
+}
+.view-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 40px;
+  padding: 6px 8px;
+  border-radius: 7px;
+  color: var(--ink);
+  font-size: 13.5px;
+}
+label.view-row {
+  cursor: pointer;
+}
+label.view-row:hover {
+  background: var(--raised);
+}
+.view-row legend {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.view-row small {
+  display: block;
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+.view-row input[role="switch"] {
+  position: relative;
+  flex: none;
+  width: 30px;
+  height: 18px;
+  border-radius: 99px;
+  background: var(--line-strong);
+  appearance: none;
+  cursor: pointer;
+  transition: background-color 0.12s;
+}
+.view-row input[role="switch"]::after {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 99px;
+  background: var(--bg);
+  content: "";
+  transition: translate 0.12s;
+}
+.view-row input[role="switch"]:checked {
+  background: var(--ink);
+}
+.view-row input[role="switch"]:checked::after {
+  translate: 12px;
+}
+.segments {
+  display: flex;
+  padding: 2px;
+  border-radius: 7px;
+  background: var(--raised);
+}
+.segments label {
+  position: relative;
+  padding: 3px 9px;
+  border-radius: 5px;
+  color: var(--muted);
+  font-size: 13px;
+  cursor: pointer;
+}
+.segments label:has(:checked) {
+  background: var(--bg);
+  box-shadow: 0 0 0 1px var(--line);
+  color: var(--ink);
+}
+.segments label:has(:focus-visible) {
+  outline: 2px solid var(--run);
+}
+.segments input {
+  position: absolute;
+  opacity: 0;
+}
+.view-reset {
+  width: 100%;
+  margin-top: 4px;
+  padding: 9px 8px 7px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 13px;
+  text-align: left;
+}
+.view-reset:not(:disabled):hover {
+  color: var(--ink);
+}
+.view-reset:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.splitter {
+  position: relative;
+  z-index: 5;
+  touch-action: none;
+}
+.splitter[data-between="columns"] {
+  width: 9px;
+  margin-right: -5px;
+  cursor: col-resize;
+}
+.splitter[data-between="rows"] {
+  height: 9px;
+  margin-top: -4px;
+  cursor: row-resize;
+}
+.splitter::after {
+  position: absolute;
+  background: var(--ink);
+  content: "";
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+.splitter[data-between="columns"]::after {
+  inset: 0 4px;
+}
+.splitter[data-between="rows"]::after {
+  inset: 4px 0;
+}
+.splitter:is(:hover, :focus-visible, :active)::after {
+  opacity: 0.6;
+}
+.splitter:focus-visible {
+  outline: none;
+}

@@ -1,10 +1,14 @@
 import { Link } from '@tanstack/react-router'
+import { Link2 } from 'lucide-react'
 import type { MDXComponents } from 'mdx/types'
 import { type ComponentPropsWithoutRef, useRef } from 'react'
 import { withBase } from '../../lib/site'
+import { DevtoolsDemo } from '../devtools/devtools-demo'
+import { Demo } from '../map/demo'
 import { Badge, Callout, Step, Steps, Tab, Tabs } from './blocks'
 import { CopyButton } from './copy-button'
-import { Diagram } from './diagram'
+import { PageHead } from './page-head'
+import { Story } from './story'
 
 /** Docs routes navigate client-side; generated files use base-prefixed ordinary anchors. */
 function MdxAnchor({ href, children, className, title }: ComponentPropsWithoutRef<'a'>) {
@@ -48,29 +52,59 @@ function MdxAnchor({ href, children, className, title }: ComponentPropsWithoutRe
   )
 }
 
-/** Every code block gets a copy button (reads the rendered text so highlighting is irrelevant). */
+/** The TOC reads textContent, so the permalink is an icon with an accessible name. */
+function heading(Tag: 'h2' | 'h3') {
+  return function Heading({ id, children, ...props }: ComponentPropsWithoutRef<'h2'>) {
+    return (
+      <Tag id={id} {...props}>
+        {children}
+        {id && (
+          <a
+            className="heading-link no-style"
+            href={`#${encodeURIComponent(id)}`}
+            aria-label={`Link to ${id.replaceAll('-', ' ')}`}
+          >
+            <Link2 aria-hidden="true" size={17} />
+          </a>
+        )}
+      </Tag>
+    )
+  }
+}
+
+/** Keep extra controls outside the pre, so only the source text is copied. */
 function Pre(props: ComponentPropsWithoutRef<'pre'>) {
   const ref = useRef<HTMLPreElement>(null)
   return (
-    <div className="code-block group relative">
+    <div className="code-block">
       <pre ref={ref} {...props} />
-      <CopyButton
-        text={() => ref.current?.textContent ?? ''}
-        className="absolute right-2 top-2 opacity-0 transition-opacity group-hover:opacity-100 focus:opacity-100"
-        label="Copy code"
-      />
+      <CopyButton text={() => ref.current?.textContent ?? ''} label="Copy code" />
+    </div>
+  )
+}
+
+function Table(props: ComponentPropsWithoutRef<'table'>) {
+  return (
+    <div className="article-table">
+      <table {...props} />
     </div>
   )
 }
 
 export const mdxComponents: MDXComponents = {
   a: MdxAnchor,
+  h2: heading('h2'),
+  h3: heading('h3'),
   pre: Pre,
+  table: Table,
   Badge,
   Callout,
   Steps,
   Step,
   Tabs,
   Tab,
-  Diagram,
+  Demo,
+  DevtoolsDemo,
+  PageHead,
+  Story,
 }

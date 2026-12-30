@@ -1,6 +1,6 @@
 # Save and resume
 
-Store a run as JSON and continue it later, in another process.
+Save the state of a run as a JSON snapshot. Another process can resume from that point and pick up the next task or wait.
 
 ```ts file="packages/docs/snippets/learn/save-resume.ts"
 ```
@@ -16,7 +16,4 @@ Store a run as JSON and continue it later, in another process.
 
 Give the wizard a `version`. When a stored snapshot has another version, `resume(snapshot, { migrate })` calls `migrate(snapshot, from)` and resumes what it returns. `renameSteps(snapshot, { oldId: 'newId' })` handles a renamed step.
 
-## Next
-
-- [Child wizards](/learn/children)
-- [Run options](/packages/core#create-a-run)
+See also [Run options](/packages/core#create-a-run).

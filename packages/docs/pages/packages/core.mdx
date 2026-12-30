@@ -6,7 +6,7 @@
 npm install @openwizard/core zod
 ```
 
-```ts file="packages/docs/snippets/learn/factory.ts" lines="1-10,12-13"
+```ts file="packages/docs/snippets/learn/factory.ts" lines="1-13,15-16"
 ```
 
 ## Glossary
@@ -24,13 +24,15 @@ npm install @openwizard/core zod
 | Entry | Exports |
 |---|---|
 | `@openwizard/core` | `defineWizard`, `boundary`, `defineProjection`, `createMemoryStore`, `replay`, `parseCommand`, `renameSteps`, errors and types |
-| `@openwizard/core/inspect` | `inspect`, `toMarkdown`, `toMermaid`, `toJSONSchema`, `formatTrace` |
+| `@openwizard/core/inspect` | `inspect`, `toSVG`, `toMarkdown`, `toFlowMap`, `stepsAround`, `toMermaid`, `toJSONSchema`, `formatTrace` |
 | `@openwizard/core/mirror` | `createMirrorSource`, `createMirror`, `parseWireCommand`, `parseFrame` |
 | `@openwizard/core/testing` | `createTestScheduler`, `createLocalTransport` |
 
 ## Define a wizard
 
-`defineWizard(options, ({ step, view, child, steps }) => steps(map, { start? }))`
+```ts
+defineWizard(options, ({ step, view, child, steps }) => steps(map, { start? }))
+```
 
 | Option | Meaning |
 |---|---|
@@ -252,12 +254,17 @@ From `@openwizard/core/inspect`, except `replay`.
 
 | Call | Returns |
 |---|---|
-| `inspect(wizard)` | The manifest: `name`, `version`, `fingerprint`, `schemas`, `nodes`, `edges`, `warnings` |
-| `toMarkdown(manifest)` | One Markdown page |
-| `toMermaid(manifest)` | A Mermaid diagram |
+| `inspect(wizard)` | A manifest with `name`, `version`, `fingerprint`, `policies`, `hooks`, `schemas`, `nodes`, `edges` and `warnings` |
+| `toSVG(manifest, options?)` | A picture of the flow, every step labelled, for a README or a pull request. Options are `theme`, `width`, `heading`, `descriptions` and `collapsed` |
+| `toFlowMap(manifest, { row?, lane?, direction?, collapsed? })` | The stops and lines of that picture as coordinates and SVG paths, for your own renderer |
+| `stepsAround(manifest, step)` | `{ before, after }`, the steps that can lead to a step and those that can follow it |
+| `toMarkdown(manifest)` | A [review page](/learn/inspect#review-changes-in-git) with a Mermaid diagram, policies, steps, schemas and warnings |
+| `toMermaid(manifest)` | The same flow as Mermaid text |
 | `toJSONSchema(schema, 'input' or 'output')` | JSON Schema, or `undefined` when the validator cannot produce one |
 | `formatTrace(events, { all? })` | One line of text per event |
 | `replay(wizard, events, { context })` | The state those events lead to. Runs none of your functions |
+
+The fingerprint tracks structure and schemas. Compare the whole page to see description and retry changes. Child steps include their wizard's own policies, hooks and schemas under `node.child`. An absent concurrency limit means the wizard allows unbounded parallel work.
 
 | Warning | Meaning |
 |---|---|

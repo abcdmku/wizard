@@ -1,0 +1,118 @@
+/* The live run on the landing page: code, a timeline of the steps and the event log */
+.run-window {
+  padding: 0 clamp(10px, 2vw, 24px) clamp(48px, 6vw, 80px);
+}
+.run-window .frame {
+  box-shadow: 0 30px 80px -40px rgb(0 0 0 / 0.35);
+}
+.run-window .run-bar > code {
+  color: var(--ink);
+  font: 500 13px var(--font-mono);
+}
+.run-window-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1.13fr) minmax(0, 1fr);
+  border-top: 1px solid var(--line);
+}
+.run-window-code {
+  border-right: 1px solid var(--line);
+}
+.run-window .run-window-code pre {
+  height: 484px;
+  font-size: 12.5px;
+}
+.run-window-run {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.timeline {
+  position: relative;
+  border-top: none;
+}
+.timeline .flow-line {
+  display: grid;
+  grid-template-columns: 66px minmax(0, 1fr) 154px;
+  gap: 12px;
+}
+.timeline .flow-note {
+  margin: 0;
+}
+.timeline {
+  padding-top: 26px;
+}
+.axis {
+  position: absolute;
+  top: 8px;
+  right: 182px;
+  left: 144px;
+  color: var(--muted);
+  font: 450 11px / 1 var(--font-mono);
+}
+.axis span {
+  position: absolute;
+}
+.bar-track {
+  position: relative;
+  height: 8px;
+}
+.bar {
+  position: absolute;
+  inset-block: 0;
+  border-radius: 3px;
+  background: var(--line-strong);
+}
+.bar[data-state="done"] {
+  background: color-mix(in srgb, var(--ok) 62%, var(--bg));
+}
+.bar[data-state="running"] {
+  background: var(--run);
+}
+.bar[data-state="failed"] {
+  background: var(--bad);
+}
+.bar[data-state="waiting"] {
+  border-radius: 3px 0 0 3px;
+  background: repeating-linear-gradient(
+    115deg,
+    color-mix(in srgb, var(--wait) 62%, var(--bg)) 0 4px,
+    color-mix(in srgb, var(--wait) 26%, var(--bg)) 4px 8px
+  );
+}
+.outage {
+  position: absolute;
+  inset-block: 0;
+  right: 182px;
+  left: 144px;
+}
+.outage > span {
+  position: absolute;
+  inset-block: 0;
+  border-inline: 1px solid var(--bad);
+  background: color-mix(in srgb, var(--bad) 10%, transparent);
+}
+.run-window-caption {
+  max-width: 46em;
+  min-height: 3em;
+  margin: 16px auto 0;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.5;
+  text-align: center;
+  text-wrap: balance;
+}
+
+@media (max-width: 860px) {
+  .timeline .flow-line {
+    grid-template-columns: 62px minmax(0, 1fr) 96px;
+  }
+  .outage,
+  .axis {
+    right: 122px;
+    left: 140px;
+  }
+  /* Half the marks fit. */
+  .axis span:nth-child(even) {
+    display: none;
+  }
+}

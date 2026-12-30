@@ -1,14 +1,12 @@
 import { Check, Copy } from 'lucide-react'
 import { useState } from 'react'
 
-/** Small "copy to clipboard" button; shows a check mark for a moment after copying. */
+/** Copies text, and shows a check mark for a moment. */
 export function CopyButton({
   text,
-  className = '',
   label = 'Copy',
 }: {
   readonly text: string | (() => string)
-  readonly className?: string
   readonly label?: string
 }) {
   const [copied, setCopied] = useState(false)
@@ -25,16 +23,10 @@ export function CopyButton({
     <button
       type="button"
       onClick={copy}
-      aria-label={label}
-      title={label}
-      className={`inline-flex items-center gap-1 rounded-md border border-neutral-200 bg-paper/80 px-1.5 py-1 text-[11px] text-neutral-500 backdrop-blur transition-colors hover:text-neutral-900 dark:border-neutral-700 dark:bg-ink-2/80 dark:text-neutral-400 dark:hover:text-neutral-100 ${className}`}
+      aria-label={copied ? 'Copied' : label}
+      className="copy-button"
     >
-      {copied ? (
-        <Check className="h-3 w-3" aria-hidden="true" />
-      ) : (
-        <Copy className="h-3 w-3" aria-hidden="true" />
-      )}
-      <span className="sr-only">{copied ? 'Copied' : label}</span>
+      {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
     </button>
   )
 }

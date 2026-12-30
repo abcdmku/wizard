@@ -3,7 +3,10 @@ import { z } from 'zod'
 
 export const hello = defineWizard(
   { name: 'hello', context: z.object({ name: z.string() }) },
-  ({ step, steps }) => steps({ greet: step({ run: ({ context }) => `Hello, ${context.name}!` }) }),
+  ({ step, steps }) => {
+    const greet = step({ run: ({ context }) => `Hello, ${context.name}!` })
+    return steps({ greet })
+  },
 )
 
 export const result = hello.runSync({ name: 'Ada' })

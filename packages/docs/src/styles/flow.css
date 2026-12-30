@@ -1,0 +1,352 @@
+/* A flow: one row per step, joined by thin lines. Dashed lines run only when something picks them. */
+.rails {
+  display: block;
+  overflow: visible;
+  fill: none;
+  stroke-width: 1.5;
+}
+.rail {
+  stroke: var(--line-strong);
+}
+.rail-optional {
+  stroke-dasharray: 3 3.5;
+}
+.rail-travelled {
+  stroke: var(--muted);
+}
+.stop circle {
+  fill: var(--bg);
+  stroke: var(--line-strong);
+}
+.stop[data-end] circle {
+  fill: var(--line-strong);
+}
+.stop path {
+  stroke: var(--bg);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.7;
+}
+.stop[data-state="done"] circle {
+  fill: var(--ok);
+  stroke: var(--ok);
+}
+.stop[data-state="failed"] circle {
+  fill: var(--bad);
+  stroke: var(--bad);
+}
+.stop:is([data-state="running"], [data-state="retrying"]) circle {
+  fill: var(--bg);
+  stroke: color-mix(in srgb, var(--run) 32%, var(--bg));
+}
+.stop:is([data-state="running"], [data-state="retrying"]) path {
+  stroke: var(--run);
+  animation: spin 0.9s linear infinite;
+}
+.stop[data-state="waiting"] circle {
+  fill: var(--bg);
+  stroke: var(--wait);
+}
+.stop[data-state="waiting"] path {
+  stroke: var(--wait);
+}
+.stop:is([data-state="skipped"], [data-state="undone"]) circle {
+  fill: var(--bg);
+  stroke: var(--line-strong);
+}
+.stop:is([data-state="skipped"], [data-state="undone"]) path {
+  stroke: var(--muted);
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.flow-map {
+  position: relative;
+}
+.flow-map > .rails {
+  position: absolute;
+  inset: 0 auto auto 0;
+  pointer-events: none;
+}
+.flow-child {
+  position: absolute;
+  right: 0;
+  border-left: 1px solid var(--line);
+  background: color-mix(in srgb, var(--ink) 3%, transparent);
+}
+.flow-map ol {
+  position: relative;
+  list-style: none;
+}
+.flow-map li {
+  height: var(--row);
+}
+.flow-row {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1px;
+  width: 100%;
+  height: 100%;
+  padding-inline: calc(var(--rails) + 8px) 14px;
+  text-align: left;
+}
+.flow-line {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.flow-line strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: -0.006em;
+  white-space: nowrap;
+}
+/* A narrow row gives up the note before the title. */
+.flow-note {
+  flex: 0 1000 auto;
+  overflow: hidden;
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 12.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.flow-map [data-state="failed"] .flow-note {
+  color: var(--bad);
+}
+.flow-map [data-state="waiting"] .flow-note {
+  color: var(--wait);
+}
+.flow-map :is([data-state="running"], [data-state="retrying"]) .flow-note {
+  color: var(--run);
+}
+.flow-about {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.flow-map[data-live] li:is([data-state="idle"], [data-state="skipped"]) strong {
+  color: var(--muted);
+}
+.flow-map li {
+  position: relative;
+  transition: opacity 0.15s;
+}
+.flow-map li[data-faded],
+.stop[data-faded] {
+  opacity: 0.32;
+}
+.flow-map li[data-faded]:is(:hover, :focus-within) {
+  opacity: 1;
+}
+.rail-faded {
+  opacity: 0.35;
+}
+.rails[data-focused] .rail:not(.rail-faded) {
+  stroke: var(--muted);
+}
+.flow-map li[data-child] .flow-row {
+  padding-right: 42px;
+}
+.flow-fold {
+  position: absolute;
+  top: calc(var(--row) / 2 - 13px);
+  right: 9px;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  color: var(--muted);
+}
+.flow-fold:hover {
+  background: var(--raised);
+  color: var(--ink);
+}
+.flow-fold svg {
+  width: 15px;
+  height: 15px;
+}
+.flow-map button.flow-row:hover {
+  background: color-mix(in srgb, var(--ink) 4%, transparent);
+}
+.flow-map button[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+}
+.flow-map button:focus-visible {
+  outline-offset: -2px;
+}
+
+/* Status */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 22px;
+  padding-inline: 8px;
+  border: 1px solid color-mix(in srgb, var(--tone) 28%, transparent);
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--tone) 9%, transparent);
+  color: var(--tone);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  --tone: var(--muted);
+}
+.chip::before {
+  width: 6px;
+  height: 6px;
+  border-radius: 9px;
+  background: currentColor;
+  content: "";
+}
+.chip[data-phase="running"] {
+  --tone: var(--run);
+}
+.chip[data-phase="waiting"] {
+  --tone: var(--wait);
+}
+.chip[data-phase="done"] {
+  --tone: var(--ok);
+}
+.chip:is([data-phase="failed"], [data-phase="halted"], [data-phase="dead"]) {
+  --tone: var(--bad);
+}
+
+/* A framed run: code above or beside it, status and controls in its bar */
+.frame {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg);
+}
+.dark .frame {
+  background: var(--panel);
+  --bg: #101011;
+}
+.run-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  min-height: 48px;
+  padding: 7px 8px 7px 14px;
+}
+.run-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-left: auto;
+}
+/* Three buttons never fit beside the status on a phone, so they always get their own row. */
+@media (max-width: 620px) {
+  .run-actions {
+    width: 100%;
+    height: 32px;
+    margin: 0;
+  }
+  .run-actions .button {
+    flex: 1 1 0;
+    justify-content: flex-start;
+    min-width: 0;
+    padding-inline: 9px;
+    overflow: hidden;
+    text-align: center;
+    text-overflow: ellipsis;
+  }
+  .run-actions .button:only-child {
+    justify-content: center;
+  }
+}
+.run-hint {
+  color: var(--muted);
+  font-size: 13px;
+}
+.run-map {
+  padding-block: 8px;
+  border-top: 1px solid var(--line);
+}
+.run-map .flow-map {
+  --indent: 10px;
+}
+.run-map .flow-map > .rails,
+.run-map .flow-child {
+  translate: var(--indent);
+}
+.run-map .flow-row {
+  padding-left: calc(var(--rails) + var(--indent) + 8px);
+}
+.run-result {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  height: 42px;
+  padding-inline: 14px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 13px;
+}
+.run-result code {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ink);
+  font: 450 12.5px / 1.5 var(--font-mono);
+}
+
+.log {
+  flex: 1;
+  height: 0;
+  min-height: 200px;
+  padding: 10px 14px;
+  overflow-y: auto;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font: 450 12.5px / 1.75 var(--font-mono);
+  letter-spacing: -0.01em;
+  scrollbar-width: thin;
+}
+.log li {
+  display: grid;
+  grid-template-columns: 62px minmax(0, 1fr);
+}
+.log time {
+  opacity: 0.8;
+}
+.log span {
+  color: var(--text);
+}
+.log [data-fault] span {
+  color: var(--bad);
+}
+.log .log-empty {
+  display: block;
+}
+.run-result[data-failed] code {
+  color: var(--bad);
+}
+
+/* Lines of code that belong to a step */
+[data-line][data-marked] {
+  background: color-mix(in srgb, var(--mark, var(--ink)) 9%, transparent);
+  box-shadow: inset 2px 0 var(--mark, var(--muted));
+}
+[data-line]:is([data-marked="running"], [data-marked="retrying"]) {
+  --mark: var(--run);
+}
+[data-line][data-marked="waiting"] {
+  --mark: var(--wait);
+}
+[data-line][data-marked="failed"] {
+  --mark: var(--bad);
+}

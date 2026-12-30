@@ -61,7 +61,7 @@ it('renders the wizard as a page', () => {
   expect(refundPage).toContain(
     'Refunds part of an order. A refund of 100 or more waits for a manager.',
   )
-  expect(refundPage).toContain(
-    '| `pay` | step | `request` finishes; `order` finishes; the first of `managerApproval` or `policyApproval` finishes | Runs work | ends its branch, and its output can be the result |',
-  )
+  expect(refundPage).toContain('Returns the money. The idempotency key makes a repeated call safe.')
+  expect(refundPage).toContain('run.setInput')
+  expect(refundPage).toContain('run.send')
 })

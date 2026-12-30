@@ -1,167 +1,170 @@
+import { useRouter } from '@tanstack/react-router'
 import { Search } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { type KeyboardEvent, useEffect, useId, useRef, useState } from 'react'
+import { type SearchGroup, START, searchText, searchTitles } from '../lib/search'
 
-interface SearchHit {
-  readonly id: string
-  readonly title: string
-  readonly excerpt: string
-  readonly url: string
+/** Results for what was typed. Titles come first, and the text of the pages follows. */
+function useSearch(query: string): readonly SearchGroup[] {
+  const [groups, setGroups] = useState<readonly SearchGroup[]>(START)
+  const term = query.trim()
+  useEffect(() => {
+    if (!term) {
+      setGroups(START)
+      return
+    }
+    let isStale = false
+    void searchTitles(term).then((titles) => {
+      if (!isStale) setGroups(titles)
+    })
+    const timer = setTimeout(async () => {
+      const text = await searchText(term)
+      if (!isStale) setGroups((last) => [...last.slice(0, 2), text])
+    }, 120)
+    return () => {
+      isStale = true
+      clearTimeout(timer)
+    }
+  }, [term])
+  return groups.filter(({ hits }) => hits.length > 0)
 }
 
-interface PagefindResult {
-  readonly id: string
-  data(): Promise<{
-    readonly excerpt: string
-    readonly meta: { readonly title?: string }
-    readonly url: string
-  }>
-}
-
-interface Pagefind {
-  search(query: string): Promise<{ readonly results: readonly PagefindResult[] }>
-}
-
-let pagefindPromise: Promise<Pagefind> | null = null
-
-/** The Pagefind bundle is produced by `postbuild.mjs` over the prerendered HTML (absent in dev). */
-function loadPagefind(): Promise<Pagefind> {
-  pagefindPromise ??= import(
-    /* @vite-ignore */ `${import.meta.env.BASE_URL}pagefind/pagefind.js`
-  ) as Promise<Pagefind>
-  return pagefindPromise
-}
-
-async function runSearch(query: string): Promise<readonly SearchHit[]> {
-  const pagefind = await loadPagefind()
-  const { results } = await pagefind.search(query)
-  return Promise.all(
-    results.slice(0, 8).map(async (result) => {
-      const data = await result.data()
-      return {
-        id: result.id,
-        title: data.meta.title ?? data.url,
-        excerpt: data.excerpt,
-        url: data.url,
-      }
-    }),
-  )
-}
-
-/** Header search button + modal; `/` opens it, `Escape` closes it. */
+/** Opens with Ctrl K or `/`. The arrow keys choose, Enter opens. */
 export function SearchDialog() {
-  const [open, setOpen] = useState(false)
+  const router = useRouter()
+  const dialog = useRef<HTMLDialogElement>(null)
+  const list = useRef<HTMLDivElement>(null)
+  const id = useId()
   const [query, setQuery] = useState('')
-  const [hits, setHits] = useState<readonly SearchHit[]>([])
-  const [status, setStatus] = useState<'idle' | 'loading' | 'error'>('idle')
+  const [active, setActive] = useState(0)
+  const groups = useSearch(query)
+  const hits = groups.flatMap((group) => group.hits)
 
   useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      const target = event.target as HTMLElement | null
-      const typing =
-        target instanceof HTMLInputElement ||
-        target instanceof HTMLTextAreaElement ||
-        target?.isContentEditable === true
-      if (event.key === '/' && !event.metaKey && !event.ctrlKey && !typing) {
-        event.preventDefault()
-        setOpen(true)
-      } else if (event.key === 'Escape') {
-        setOpen(false)
-      }
+    const onKeyDown = (event: globalThis.KeyboardEvent) => {
+      if (event.defaultPrevented || document.querySelector('dialog[open]')) return
+      const target = event.target
+      const isTyping =
+        target instanceof HTMLElement &&
+        (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))
+      const isShortcut = (event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k'
+      if (!isShortcut && (event.key !== '/' || isTyping)) return
+      event.preventDefault()
+      dialog.current?.showModal()
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [])
 
-  useEffect(() => {
-    if (!open || query.trim().length < 2) {
-      setHits([])
-      setStatus('idle')
-      return
+  const close = () => dialog.current?.close()
+  const open = (url: string) => {
+    close()
+    if (new URL(url, location.href).origin === location.origin) router.history.push(url)
+    else location.assign(url)
+  }
+  const choose = (index: number) => {
+    setActive(index)
+    list.current?.querySelector(`[data-index="${index}"]`)?.scrollIntoView({ block: 'nearest' })
+  }
+  const press = (event: KeyboardEvent) => {
+    const step = { ArrowDown: 1, ArrowUp: -1 }[event.key]
+    if (step && hits.length) {
+      event.preventDefault()
+      choose((active + step + hits.length) % hits.length)
     }
-    let cancelled = false
-    setStatus('loading')
-    runSearch(query.trim())
-      .then((found) => {
-        if (cancelled) return
-        setHits(found)
-        setStatus('idle')
-      })
-      .catch(() => {
-        if (!cancelled) setStatus('error')
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [open, query])
+    const hit = hits[active]
+    if (event.key === 'Enter' && !event.nativeEvent.isComposing && hit) open(hit.url)
+  }
 
-  const hint =
-    status === 'loading'
-      ? 'Searching…'
-      : status === 'error'
-        ? 'The search index is built with the site (pnpm docs:build); it is not available in dev.'
-        : query.trim().length < 2
-          ? 'Type at least two characters'
-          : hits.length === 0
-            ? 'No matches'
-            : `${hits.length} result${hits.length === 1 ? '' : 's'}`
-
+  let index = -1
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} className="site-search-button">
-        <Search className="h-3.5 w-3.5" aria-hidden="true" />
-        <span>Search documentation</span>
-        <kbd>/</kbd>
+      <button
+        type="button"
+        onClick={() => dialog.current?.showModal()}
+        className="site-search"
+        aria-haspopup="dialog"
+        aria-label="Search documentation"
+      >
+        <Search aria-hidden="true" />
+        <span>Search docs</span>
+        <kbd>Ctrl K</kbd>
       </button>
-
-      {open && (
-        <div className="fixed inset-0 z-50 flex items-start justify-center p-4 pt-[12vh]">
-          <button
-            type="button"
-            aria-label="Close search"
-            onClick={() => setOpen(false)}
-            className="absolute inset-0 cursor-default bg-black/40 backdrop-blur-[2px]"
-          />
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-label="Search the docs"
-            className="relative w-full max-w-xl overflow-hidden rounded-xl border border-neutral-200 bg-paper shadow-2xl dark:border-neutral-800 dark:bg-ink-2"
-          >
+      {/* biome-ignore lint/a11y/useKeyWithClickEvents: Escape closes a native dialog */}
+      <dialog
+        ref={dialog}
+        aria-label="Search the docs"
+        className="search-dialog"
+        onClose={() => {
+          setQuery('')
+          setActive(0)
+        }}
+        onClick={(event) => event.target === dialog.current && close()}
+      >
+        <div className="search-body">
+          <label className="search-field">
+            <Search aria-hidden="true" />
             <input
-              // biome-ignore lint/a11y/noAutofocus: a search dialog should focus its input when opened
-              autoFocus
               value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search the docs…"
-              className="w-full border-b border-neutral-200 bg-transparent px-4 py-3 text-sm outline-none dark:border-neutral-800"
+              role="combobox"
+              aria-expanded="true"
+              aria-controls={`${id}-list`}
+              aria-activedescendant={hits[active] ? `${id}-${active}` : undefined}
+              aria-label="Search documentation"
+              placeholder="Search pages, flows and text"
+              onChange={(event) => {
+                setQuery(event.target.value)
+                setActive(0)
+              }}
+              onKeyDown={press}
             />
-            <div className="max-h-[60vh] overflow-y-auto">
-              <p className="px-4 py-2 text-xs text-neutral-500">{hint}</p>
-              <ul className="divide-y divide-neutral-100 dark:divide-neutral-800/70">
-                {hits.map((hit) => (
-                  <li key={hit.id}>
+            <kbd>Esc</kbd>
+          </label>
+          <div className="search-results" id={`${id}-list`} role="listbox" ref={list}>
+            {groups.map(({ title, hits }) => (
+              // biome-ignore lint/a11y/useSemanticElements: a fieldset cannot sit in a listbox
+              <div key={title} role="group" aria-label={title}>
+                <h2>{title}</h2>
+                {hits.map((hit) => {
+                  index += 1
+                  const own = index
+                  return (
                     <a
-                      // Pagefind resolves result URLs against its bundle location, so they already carry the base.
+                      key={hit.url + hit.title}
+                      id={`${id}-${own}`}
+                      data-index={own}
+                      role="option"
+                      tabIndex={-1}
+                      aria-selected={own === active}
                       href={hit.url}
-                      onClick={() => setOpen(false)}
-                      className="block px-4 py-3 hover:bg-neutral-50 dark:hover:bg-neutral-900"
+                      onPointerMove={() => own !== active && setActive(own)}
+                      onClick={(event) => {
+                        if (event.metaKey || event.ctrlKey || event.shiftKey) return
+                        event.preventDefault()
+                        open(hit.url)
+                      }}
                     >
-                      <div className="text-sm font-medium text-neutral-900 dark:text-neutral-100">
-                        {hit.title}
-                      </div>
-                      <div
-                        className="mt-0.5 text-xs leading-5 text-neutral-500"
-                        // biome-ignore lint/security/noDangerouslySetInnerHtml: Pagefind excerpts are generated from our own prerendered pages
-                        dangerouslySetInnerHTML={{ __html: hit.excerpt }}
-                      />
+                      <strong>{hit.title}</strong>
+                      <span>{hit.about}</span>
+                      {hit.excerpt && (
+                        <p
+                          // biome-ignore lint/security/noDangerouslySetInnerHtml: Pagefind excerpts come from our own prerendered pages.
+                          dangerouslySetInnerHTML={{ __html: hit.excerpt }}
+                        />
+                      )}
                     </a>
-                  </li>
-                ))}
-              </ul>
-            </div>
+                  )
+                })}
+              </div>
+            ))}
+            {hits.length === 0 && <p className="search-none">Nothing matches this search.</p>}
           </div>
+          <footer aria-hidden="true">
+            <kbd>↑</kbd>
+            <kbd>↓</kbd> to choose
+            <kbd>Enter</kbd> to open
+          </footer>
         </div>
-      )}
+      </dialog>
     </>
   )
 }

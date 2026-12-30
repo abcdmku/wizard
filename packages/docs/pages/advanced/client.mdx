@@ -2,6 +2,8 @@
 
 Send a browser the fields it may see, and take its commands back.
 
+<Story name="mirror" />
+
 ## Choose what the client sees
 
 ```ts file="packages/docs/snippets/advanced/projection.ts"
@@ -28,8 +30,4 @@ Send a browser the fields it may see, and take its commands back.
 
 Add `scope: boundary.trusted<Viewer>()` to a `select` projection. The selector then receives `{ state, scope }`, and `run.project(projection, viewer)` and `createMirrorSource(run, projection, { scope: viewer })` require the viewer. The client cannot supply it.
 
-## Next
-
-- [HTTP API and webhooks](/advanced/http)
-- [React reference](/packages/react)
-- [Projection options](/packages/core#project-a-run)
+See also [React reference](/packages/react) and [Projection options](/packages/core#project-a-run).

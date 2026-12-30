@@ -3,10 +3,13 @@
  * share them):
  *
  * - `docsManifestPlugin` — `virtual:docs-manifest`: the navigation model built from `pages/`.
+ * - `flowsPlugin` — `virtual:flows`: the manifest, cases and route count of every flow in the
+ *   repository, read by the same scanner that writes `docs/flows`.
  * - `monacoLibsPlugin`  — `virtual:monaco-libs`: the `.d.ts` files the in-browser editor needs
  *   for real type checking — the BUILT `@openwizard/core` declarations and the real `zod` types
  *   (crawled from `node_modules/zod`), keyed by the `file:///node_modules/…` URI Monaco resolves.
  */
+import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join, relative, resolve } from 'node:path'
@@ -44,6 +47,35 @@ export function docsManifestPlugin(docsRoot) {
       server.watcher.on('add', invalidate)
       server.watcher.on('unlink', invalidate)
       server.watcher.on('change', invalidate)
+    },
+  }
+}
+
+/** @param {string} repoRoot */
+export function flowsPlugin(repoRoot) {
+  const id = 'virtual:flows'
+  const resolvedId = `\0${id}`
+  let source
+  return {
+    name: 'openwizard-flows',
+    resolveId(request) {
+      return request === id ? resolvedId : null
+    },
+    load(moduleId) {
+      if (moduleId !== resolvedId) return null
+      // Definitions are TypeScript and import each other, so they load in their own tsx process.
+      source ??= execFileSync(
+        process.execPath,
+        [
+          join(repoRoot, 'node_modules/tsx/dist/cli.mjs'),
+          '--tsconfig',
+          'tsconfig.source.json',
+          '--conditions=development',
+          'scripts/flow-catalog.mjs',
+        ],
+        { cwd: repoRoot, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 },
+      )
+      return `export const flows = ${source};`
     },
   }
 }

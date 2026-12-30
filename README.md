@@ -12,7 +12,10 @@ import { z } from 'zod'
 
 export const hello = defineWizard(
   { name: 'hello', context: z.object({ name: z.string() }) },
-  ({ step, steps }) => steps({ greet: step({ run: ({ context }) => `Hello, ${context.name}!` }) }),
+  ({ step, steps }) => {
+    const greet = step({ run: ({ context }) => `Hello, ${context.name}!` })
+    return steps({ greet })
+  },
 )
 
 export const result = hello.runSync({ name: 'Ada' })
@@ -21,6 +24,25 @@ if (result.status === 'done') {
   console.log(result.output)
 }
 ```
+
+## Review a flow
+
+This map of a refund is drawn from [its TypeScript](./packages/docs/snippets/agents/refund.ts). A solid line always runs. A dashed line runs only if something chooses it. The [flow index](./docs/flows/README.md) has a map and a guide for every flow in this repository.
+
+[![Map of the refund flow](./docs/flows/refund.svg)](./docs/flows/refund.md)
+
+In your project, `toSVG(inspect(wizard))` returns this picture, and `toMarkdown(inspect(wizard))` returns the guide. Both come from `@openwizard/core/inspect` and never run the wizard. A [short Vitest test](./packages/docs/snippets/learn/review.test.ts) keeps it in sync with the code.
+
+In this repository, `pnpm flows:watch` discovers new definitions and rewrites changed guides as you edit. Run `pnpm flows:gen` for a single refresh. Commit the guides with your code. CI checks them for drift and compiles their integration examples.
+
+### Run the flow tests
+
+```sh
+pnpm exec playwright install chromium  # once
+pnpm test:e2e:ui                       # pick a flow and run or debug its tests
+```
+
+For a quick look, `pnpm flows:ui` builds an offline explorer. Open the printed file link to search cases, inspect routes and execute a wizard with local services. The [testing guide](./e2e/README.md) explains what runs automatically and how to add inputs.
 
 ## Read next
 

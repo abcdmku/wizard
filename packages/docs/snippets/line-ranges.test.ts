@@ -7,13 +7,13 @@ const linesOf = (path: string) =>
     .replaceAll('\r\n', '\n')
     .split('\n')
 
-it('the Quickstart hides only the lint comment of factory.ts (lines="1-10,12-13")', () => {
+it('the Quickstart hides only the lint comment of factory.ts (lines="1-13,15-16")', () => {
   const lines = linesOf('./learn/factory.ts')
 
-  expect(lines[10]).toContain('biome-ignore')
-  expect(lines[11]).toContain('console.log(result.output)')
-  expect(lines[12]).toBe('}')
-  expect(lines.slice(13).join('')).toBe('')
+  expect(lines[13]).toContain('biome-ignore')
+  expect(lines[14]).toContain('console.log(result.output)')
+  expect(lines[15]).toBe('}')
+  expect(lines.slice(16).join('')).toBe('')
 })
 
 it('the Effect page shows the first wizard and the runtime (lines="1-34" and "63-70")', () => {

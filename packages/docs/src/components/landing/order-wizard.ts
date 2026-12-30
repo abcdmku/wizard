@@ -1,89 +1,74 @@
-/**
- * The wizard behind the landing demo. It runs for real in the browser with `@openwizard/core`:
- * a charge that must not happen twice, a wait for a review event, and a final shipment.
- */
+/** The wizard behind the landing page. It runs in the browser with `@openwizard/core`. */
 import { boundary, defineWizard } from '@openwizard/core'
 import { z } from 'zod'
+import type { FlowDemo } from '../map/flow-demo'
 
-export interface Payments {
-  charge(
-    orderId: string,
-    amount: number,
-    options: { readonly idempotencyKey: string },
-  ): Promise<{ chargeId: string }>
-  /** Distinct charges the provider has accepted so far. */
-  count(): number
-  reset(): void
+interface Services {
+  stock: { reserve(orderId: string): Promise<{ shelf: string }> }
+  bank: {
+    charge(amount: number, options: { idempotencyKey: string }): Promise<{ receipt: string }>
+  }
+  carrier: { ship(orderId: string): Promise<{ parcel: string }> }
 }
 
+export const order = defineWizard(
+  {
+    name: 'order',
+    context: z.object({ orderId: z.string(), amount: z.number() }),
+    events: { 'order.approved': z.object({ by: z.string() }) },
+    deps: boundary.trusted<Services>(),
+  },
+  ({ step, steps }) => {
+    const reserve = step({
+      run: ({ context, deps }) => deps.stock.reserve(context.orderId),
+    })
+    const charge = step({
+      idempotencyKey: ({ context }) => `${context.orderId}:charge`,
+      run: ({ context, deps, idempotencyKey }) =>
+        deps.bank.charge(context.amount, { idempotencyKey }),
+    })
+    const approve = step({
+      needs: { reserve, charge },
+      waitFor: { 'order.approved': ({ payload }) => ({ done: payload.by }) },
+      timeout: { after: '48h', next: 'refund' },
+    })
+    const ship = step({
+      needs: { approve },
+      run: ({ context, deps }) => deps.carrier.ship(context.orderId),
+    })
+    const refund = step({ run: () => 'refunded' })
+    return steps({ reserve, charge, approve, ship, refund }, { start: ['reserve', 'charge'] })
+  },
+)
+
+const later = <T>(value: T, ms: number): Promise<T> =>
+  new Promise((resolve) => setTimeout(() => resolve(value), ms))
+
 /**
- * A fake payment provider. It accepts a charge the moment it is called (so a crash after the call
- * still leaves a real charge behind) but answers slowly, which is the window the demo crashes in.
- * A second call with the same idempotency key returns the stored charge at once.
+ * A bank that takes the money at once and answers late, so stopping the process in between leaves
+ * a charge behind. A second call with the same key returns the first receipt.
  */
-export function createPayments(onAccepted: (count: number) => void, replyMs = 6_000): Payments {
-  const accepted = new Map<string, string>()
+function createBank(): Services['bank'] {
+  const receipts = new Map<string, string>()
   return {
-    charge(orderId, _amount, { idempotencyKey }) {
-      const existing = accepted.get(idempotencyKey)
-      if (existing) return Promise.resolve({ chargeId: existing })
-      const chargeId = `ch_${orderId}_${accepted.size + 1}`
-      accepted.set(idempotencyKey, chargeId)
-      onAccepted(accepted.size)
-      return new Promise((resolve) => setTimeout(() => resolve({ chargeId }), replyMs))
+    charge(_amount, { idempotencyKey }) {
+      const known = receipts.get(idempotencyKey)
+      const receipt = known ?? `rcpt_${receipts.size + 1}`
+      receipts.set(idempotencyKey, receipt)
+      return later({ receipt }, known ? 700 : 7000)
     },
-    count: () => accepted.size,
-    reset: () => accepted.clear(),
   }
 }
 
-export const orderWizard = defineWizard(
-  {
-    name: 'landing-order',
-    context: z.object({
-      orderId: z.string(),
-      amount: z.number().positive(),
-      chargeId: z.string().optional(),
-      approvedBy: z.string().optional(),
-    }),
-    events: { 'review.approved': z.object({ by: z.string() }) },
-    deps: boundary.trusted<{ payments: Payments }>(),
-  },
-  ({ step, steps }) =>
-    steps(
-      {
-        validateOrder: step({
-          run: async ({ context }) => ({ lines: 1, amount: context.amount }),
-          next: 'chargeCard',
-        }),
-        chargeCard: step({
-          run: ({ context, deps, idempotencyKey }) =>
-            deps.payments.charge(context.orderId, context.amount, { idempotencyKey }),
-          // Resume reruns this task with the same key after a crash.
-          idempotencyKey: ({ context }) => `order:${context.orderId}:charge`,
-          exit: ({ output, update }) => update({ chargeId: output.chargeId }),
-          next: 'fraudReview',
-        }),
-        fraudReview: step({
-          waitFor: {
-            'review.approved': ({ payload, update }) => update({ approvedBy: payload.by }),
-          },
-          timeout: { after: '30m', next: 'expired' },
-          next: 'fulfillOrder',
-        }),
-        fulfillOrder: step({
-          run: async ({ context }) => ({ shipment: `shp_${context.orderId}` }),
-          next: 'shipped',
-        }),
-        shipped: step({
-          run: ({ context }) =>
-            `charged once (${context.chargeId}), approved by ${context.approvedBy}`,
-        }),
-        expired: step({ run: () => 'review timed out' }),
-      },
-      { start: 'validateOrder' },
-    ),
-)
+export const createServices = (): Services => ({
+  stock: { reserve: () => later({ shelf: 'B4' }, 1400) },
+  bank: createBank(),
+  carrier: { ship: () => later({ parcel: 'PX-381' }, 1100) },
+})
 
-export type OrderWizard = typeof orderWizard
-export const STEP_NAMES = ['validateOrder', 'chargeCard', 'fraudReview', 'fulfillOrder'] as const
+export const orderDemo: FlowDemo = {
+  wizard: order,
+  context: { orderId: 'order-1042', amount: 129.5 },
+  deps: createServices,
+  events: { 'order.approved': { by: 'dana' } },
+}

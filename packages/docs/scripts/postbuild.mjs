@@ -13,6 +13,7 @@ import * as pagefind from 'pagefind'
 import { Application } from 'typedoc'
 import { resolveBasePath } from '../lib/build-environment.mjs'
 import { buildDocsManifest } from '../lib/docs-manifest.mjs'
+import { flowPaths } from '../lib/flow-paths.mjs'
 
 const docsRoot = fileURLToPath(new URL('..', import.meta.url))
 const client = resolve(docsRoot, 'dist', 'client')
@@ -60,7 +61,11 @@ cpSync(typedocOut, resolve(client, 'typedoc'), { recursive: true })
 console.log('[postbuild] typedoc copied to dist/client/typedoc')
 
 // 3. Every manifest page (and the playground) must have been prerendered.
-const expected = [...buildDocsManifest(docsRoot).prerenderPages, '/playground']
+const expected = [
+  ...buildDocsManifest(docsRoot).prerenderPages,
+  '/playground',
+  ...flowPaths(resolve(docsRoot, '../..')),
+]
 const missing = expected.filter((path) => !existsSync(resolve(client, `.${path}`, 'index.html')))
 if (missing.length > 0) {
   console.error(`[postbuild] ${missing.length} page(s) were not prerendered: ${missing.join(', ')}`)

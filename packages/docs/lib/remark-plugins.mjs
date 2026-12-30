@@ -40,7 +40,10 @@ function selectLines(content, spec) {
     const end = b === undefined || Number.isNaN(b) ? start : b
     for (let i = start; i <= end && i <= lines.length; i += 1) picked.push(lines[i - 1])
   }
-  return picked.join('\n')
+  // An excerpt from inside a function starts at the margin.
+  const indents = picked.filter((line) => line.trim()).map((line) => line.search(/\S/))
+  const margin = Math.min(...indents)
+  return picked.map((line) => line.slice(margin)).join('\n')
 }
 
 /** @param {{ repoRoot: string }} options */
@@ -91,5 +94,24 @@ export function remarkRepoLinks({ repoRoot, pagesRoot, githubUrl }) {
     }
     visit(tree, 'link', rewrite)
     visit(tree, 'definition', rewrite)
+  }
+}
+
+/**
+ * Wrap a page's title, its first paragraph and the code that directly follows in `<PageHead>`, so
+ * the first screen can show the wizard running beside its source.
+ * @param {{ pagesRoot: string }} options
+ */
+export function remarkPageHead({ pagesRoot }) {
+  return (tree, file) => {
+    if (!file.path || !toPosix(file.path).startsWith(toPosix(pagesRoot))) return
+    const [title, intro, ...rest] = tree.children
+    if (title?.type !== 'heading' || title.depth !== 1 || intro?.type !== 'paragraph') {
+      throw new Error(`${file.path}: start with a title and one paragraph`)
+    }
+    const end = rest.findIndex((node) => node.type !== 'code')
+    const children = [title, intro, ...rest.slice(0, end < 0 ? rest.length : end)]
+    const head = { type: 'mdxJsxFlowElement', name: 'PageHead', attributes: [], children }
+    tree.children.splice(0, children.length, head)
   }
 }

@@ -34,11 +34,12 @@ Every call returns a value. Check `ok`, then `code`.
 
 ## Plan for a crash
 
+Each new owner gets a unique fencing token. In this example, the store gives worker B token `42` and rejects a late write from worker A with its old token `41`.
+
+<Story name="crash" />
+
 - A lease lasts 30 seconds and the host renews it. When a process dies, another process takes the lease after it expires and resumes the run.
 - The step that was running runs again there if it declares `idempotencyKey`. The host saves state before each step starts. It cannot save your service call, so [pass the key to the service](/learn/failures#retry-a-step).
 - On a runtime that lives for one request, set `renew: 'manual'` and dispose the host before the request ends.
 
-## Next
-
-- [Show a run to a client](/advanced/client)
-- [Durable reference](/packages/durable)
+See also [Durable reference](/packages/durable).

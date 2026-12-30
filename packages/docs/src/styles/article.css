@@ -1,150 +1,318 @@
-/* ---------- Article ---------- */
-.docs-article {
-  @apply text-[15.5px] leading-7 text-neutral-700 dark:text-neutral-300;
-  width: 100%;
+.article {
+  font-size: 16px;
+  line-height: 1.7;
+}
+.article > * + * {
+  margin-top: 18px;
+}
+/* A framed block needs more air than a paragraph. */
+.article > :is(figure, .frame, .article-table, .callout) + :not(h2, h3) {
+  margin-top: 26px;
+}
+.article > .page-head + :not(h2) {
+  margin-top: 26px;
+}
+.article > :is(h2, h3) {
+  color: var(--ink);
+  font-weight: 600;
+  scroll-margin-top: calc(var(--header) + 24px);
+}
+.article > h2 {
+  margin-top: 52px;
+  font-size: 24px;
+  line-height: 1.25;
+  letter-spacing: -0.028em;
+}
+.article > h3 {
+  margin-top: 34px;
+  font-size: 18px;
+  letter-spacing: -0.018em;
+}
+.article > :is(h2, h3) + * {
+  margin-top: 12px;
+}
+.heading-link {
+  margin-left: 8px;
+  color: var(--muted);
+  opacity: 0;
+}
+.heading-link svg {
+  display: inline;
+  width: 14px;
+  height: 14px;
+}
+:is(h2, h3):hover .heading-link,
+.heading-link:focus-visible {
+  opacity: 1;
+}
+.article :is(p, li, td) > a {
+  color: var(--ink);
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+  text-underline-offset: 3px;
+}
+.article :is(p, li, td) > a:hover {
+  text-decoration-color: currentColor;
+}
+.article strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+.article > ul {
+  padding-left: 20px;
+  list-style: disc;
+}
+.article > ul li {
+  padding-left: 4px;
+}
+.article > ul li + li {
+  margin-top: 8px;
+}
+.article > ul li::marker {
+  color: var(--line-strong);
+}
+.article > ol:not(.steps) {
+  padding-left: 20px;
+  list-style: decimal;
+}
+.article :not(pre) > code {
+  padding: 1.5px 4.5px;
+  border-radius: 5px;
+  background: var(--raised);
+  color: var(--ink);
+  font: 400 0.855em var(--font-mono);
+  box-decoration-break: clone;
+}
+.article :is(h2, h3) > code,
+.article .frame :not(pre) > code {
+  padding: 0;
+  background: none;
+}
+
+/* Code */
+.article > figure[data-rehype-pretty-code-figure] {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+}
+figure[data-rehype-pretty-code-figure] {
+  position: relative;
   min-width: 0;
-  max-width: min(46rem, calc(100vw - 2rem));
 }
-.docs-article > :first-child {
-  margin-top: 0;
+figcaption[data-rehype-pretty-code-title] {
+  display: flex;
+  align-items: center;
+  height: 42px;
+  padding-inline: 16px;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+  font: 450 12.5px var(--font-mono);
 }
-.docs-article h1,
-.docs-article h2,
-.docs-article h3,
-.docs-article h4 {
-  @apply scroll-mt-24 font-semibold tracking-tight text-neutral-900 dark:text-neutral-50;
+.code-block {
+  position: relative;
 }
-.docs-article h1 {
-  @apply mt-0 mb-5 text-3xl md:text-4xl;
-  max-width: 45rem;
-  letter-spacing: -0.035em;
-  text-wrap: balance;
-}
-.docs-article h2 {
-  @apply mt-12 mb-4 border-b border-neutral-200 pb-2.5 text-2xl dark:border-neutral-800;
-  letter-spacing: -0.025em;
-}
-.docs-article h3 {
-  @apply mt-9 mb-3 text-xl;
-}
-.docs-article h4 {
-  @apply mt-6 mb-2 text-base;
-}
-.docs-article p {
-  @apply my-4;
-}
-.docs-article > h1 + p {
-  @apply mb-8 text-[16px] leading-7 text-neutral-600 dark:text-neutral-400;
-}
-.docs-article ul {
-  @apply my-4 list-disc pl-6 marker:text-neutral-400 dark:marker:text-neutral-600;
-}
-.docs-article ol {
-  @apply my-4 list-decimal pl-6 marker:font-mono marker:text-[0.85em] marker:text-neutral-500;
-}
-.docs-article li {
-  @apply my-1.5;
-}
-.docs-article li > p {
-  @apply my-1;
-}
-.docs-article strong {
-  @apply font-semibold text-neutral-900 dark:text-neutral-100;
-}
-.docs-article a:not(.no-style) {
-  @apply font-medium text-neutral-900 underline decoration-neutral-400 underline-offset-[3px] transition-colors hover:decoration-neutral-900 dark:text-neutral-100 dark:decoration-neutral-600 dark:hover:decoration-neutral-200;
-}
-.docs-article blockquote {
-  @apply my-4 border-l-2 border-neutral-300 pl-4 text-neutral-600 dark:border-neutral-700 dark:text-neutral-400;
-}
-.docs-article hr {
-  @apply my-10 border-neutral-200 dark:border-neutral-800;
-}
-.docs-article table {
-  @apply my-6 block w-full max-w-full overflow-x-auto text-[14px] leading-6;
-  border-collapse: collapse;
-}
-.docs-article thead th {
-  @apply border-b border-neutral-300 px-3 py-2 text-left font-mono text-[11.5px] font-medium tracking-wider text-neutral-500 uppercase dark:border-neutral-700 dark:text-neutral-400;
-}
-.docs-article tbody td {
-  @apply border-b border-neutral-200 px-3 py-2.5 align-top dark:border-neutral-800;
-}
-.docs-article tbody tr:last-child td {
-  border-bottom: none;
-}
-
-.docs-diagram {
-  @apply my-8 w-full min-w-0 max-w-full;
-  contain: inline-size;
-}
-.docs-diagram svg {
-  --d-paper: #ffffff;
-  --d-surface: #fafafa;
-  --d-ink: #171717;
-  --d-muted: #737373;
-  --d-line: #d4d4d4;
-  --d-soft: #f5f5f5;
-  --d-inverse: #ffffff;
-  @apply block h-auto w-full max-w-full;
-}
-.dark .docs-diagram svg {
-  --d-paper: #0a0a0a;
-  --d-surface: #151515;
-  --d-ink: #fafafa;
-  --d-muted: #a3a3a3;
-  --d-line: #404040;
-  --d-soft: #1f1f1f;
-  --d-inverse: #0a0a0a;
-}
-
-.docs-article :not(pre) > code {
-  @apply rounded-[5px] border border-neutral-200 bg-neutral-100 px-1.5 py-0.5 font-mono text-[0.82em] text-neutral-800 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-200;
-}
-.docs-article a > code {
-  color: inherit;
-}
-.docs-article figure[data-rehype-pretty-code-figure] {
-  @apply my-6 overflow-hidden rounded-lg border border-neutral-200 bg-paper-2 dark:border-neutral-800 dark:bg-ink-2;
-}
-.docs-article figure[data-rehype-pretty-code-figure] figcaption[data-rehype-pretty-code-title] {
-  @apply flex items-center gap-2 border-b border-neutral-200 px-4 py-2 font-mono text-xs text-neutral-500 dark:border-neutral-800 dark:text-neutral-400;
-}
-.docs-article
-  figure[data-rehype-pretty-code-figure]
-  figcaption[data-rehype-pretty-code-title]::before {
-  content: "";
-  @apply inline-block h-1.5 w-1.5 shrink-0 rounded-full bg-neutral-300 dark:bg-neutral-600;
-}
-.docs-article .code-block pre {
-  @apply m-0 overflow-x-auto px-4 py-3.5 font-mono text-[13px] leading-[1.7];
+.code-block pre {
+  overflow: auto;
+  padding-block: 14px;
+  font: 420 13px / 1.68 var(--font-mono);
   tab-size: 2;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
 }
-.docs-article .code-block:not(figure > .code-block) {
-  @apply my-6 overflow-hidden rounded-lg border border-neutral-200 bg-paper-2 dark:border-neutral-800 dark:bg-ink-2;
+.code-block code {
+  display: grid;
+  min-width: max-content;
 }
-.docs-article pre > code {
-  @apply grid min-w-full font-mono;
-  counter-reset: line;
+.code-block [data-line] {
+  min-height: 1.68em;
+  padding-inline: 16px;
 }
-.docs-article pre > code > [data-line] {
-  @apply px-0;
+.copy-button {
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 7px;
+  color: var(--muted);
 }
-.docs-article pre > code [data-highlighted-line] {
-  @apply -mx-4 border-l-2 border-neutral-500 bg-neutral-200/60 px-4 dark:bg-neutral-800/60;
+.copy-button:hover {
+  background: var(--raised);
+  color: var(--ink);
 }
-.docs-article code[data-line-numbers] {
-  counter-reset: line;
+.copy-button svg {
+  width: 14px;
+  height: 14px;
 }
-.docs-article code[data-line-numbers] > [data-line]::before {
-  counter-increment: line;
-  content: counter(line);
-  @apply mr-5 inline-block w-4 text-right text-neutral-400 dark:text-neutral-600;
+.code-block .copy-button {
+  position: absolute;
+  top: 9px;
+  right: 9px;
+  background: var(--panel);
 }
-pre::-webkit-scrollbar {
-  height: 8px;
-  width: 8px;
+figcaption + .code-block .copy-button {
+  top: -36px;
 }
-pre::-webkit-scrollbar-thumb {
-  @apply rounded bg-neutral-300 dark:bg-neutral-700;
+
+.example > figure {
+  border-bottom: 1px solid var(--line);
+}
+.example pre {
+  max-height: 520px;
+}
+
+.article-table {
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.article-table table {
+  width: 100%;
+  min-width: 30rem;
+  border-collapse: collapse;
+  font-size: 14.5px;
+  line-height: 1.55;
+}
+.article-table :is(th, td) {
+  padding: 10px 16px;
+  text-align: left;
+  vertical-align: top;
+}
+.article-table th {
+  background: var(--panel);
+  color: var(--ink);
+  font-size: 13.5px;
+  font-weight: 550;
+}
+.article-table td {
+  border-top: 1px solid var(--line);
+}
+.article-table td :not(pre) > code,
+.article-table td > code {
+  padding: 0;
+  background: none;
+}
+
+.callout {
+  padding: 14px 18px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--panel);
+  font-size: 15px;
+}
+.callout > strong {
+  display: block;
+  font-weight: 550;
+}
+.callout[data-kind="warning"] {
+  border-left-color: var(--wait);
+}
+.callout[data-kind="danger"] {
+  border-left-color: var(--bad);
+}
+
+.article-tabs {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 10px;
+}
+.article-tabs button {
+  height: 30px;
+  padding-inline: 11px;
+  border-radius: 7px;
+  color: var(--muted);
+  font-size: 13.5px;
+}
+.article-tabs button:hover {
+  color: var(--ink);
+}
+.article-tabs button[aria-selected="true"] {
+  background: var(--raised);
+  color: var(--ink);
+  font-weight: 500;
+}
+[role="tabpanel"] > figure[data-rehype-pretty-code-figure] {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+}
+.landing [role="tabpanel"] figure[data-rehype-pretty-code-figure] {
+  border-block: none;
+  border-left: none;
+  border-radius: 0;
+}
+
+.steps {
+  counter-reset: step;
+}
+.steps > li {
+  position: relative;
+  padding: 0 0 22px 38px;
+  counter-increment: step;
+}
+.steps > li::before {
+  position: absolute;
+  top: 1px;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  background: var(--panel);
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 500;
+  content: counter(step);
+}
+.steps > li:not(:last-child)::after {
+  position: absolute;
+  top: 31px;
+  bottom: 5px;
+  left: 12px;
+  width: 1px;
+  background: var(--line);
+  content: "";
+}
+.steps h3 {
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 550;
+}
+
+.story {
+  position: relative;
+  padding-block: 8px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+  --bg: var(--panel);
+}
+.story .rails {
+  position: absolute;
+  left: 4px;
+}
+.story li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  height: 52px;
+  padding-inline: 70px 16px;
+  color: var(--muted);
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+.story li strong {
+  display: block;
+  font-size: 14.5px;
+  font-weight: 500;
+}
+.story li em {
+  flex: none;
+  font-style: normal;
 }

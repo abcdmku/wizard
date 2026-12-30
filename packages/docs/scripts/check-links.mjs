@@ -8,12 +8,14 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { extname, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { buildDocsManifest } from '../lib/docs-manifest.mjs'
+import { flowPaths } from '../lib/flow-paths.mjs'
 
 const docsRoot = fileURLToPath(new URL('..', import.meta.url))
 const pagesRoot = resolve(docsRoot, 'pages')
 const ROUTES = new Set([
   '/',
   '/playground',
+  ...flowPaths(resolve(docsRoot, '../..')),
   ...buildDocsManifest(docsRoot).pages.map((page) => page.path),
 ])
 const GENERATED_PREFIXES = ['/typedoc', '/pagefind']

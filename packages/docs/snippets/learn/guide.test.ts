@@ -212,7 +212,8 @@ it('inspect: explains a blocked step, lists the waits and prints a trace', async
   expect(why).toEqual(['not-activated', 'deps-unmet:decision'])
   expect(waits).toMatchObject([{ kind: 'event', step: 'decision', events: ['approved'] }])
   expect(trace).toContain('event approved delivered to decision')
-  expect(page).toContain('| `decision` | step | its wizard starts | Waits for `approved` |')
+  expect(page).toContain('| `decision` | Waits for approved, times out after 2d |')
+  expect(page).toContain('| `approved` | `decision` | `{ by: string }` |')
 })
 
 it('every guide wizard compiles without warnings', () => {

@@ -1,117 +1,179 @@
-import { type ComponentProps, type ComponentType, type ReactNode, useEffect, useState } from 'react'
+import type { editor, IDisposable } from 'monaco-editor/editor/editor.api.js'
+import { useEffect, useRef, useState } from 'react'
 import { useTheme } from '../../theme/theme-provider'
+import type { StopKind } from '../map/run-stops'
+import type { StepSource } from '../map/step-source'
 import type { MonacoApi } from './monaco-setup'
+import { themeName } from './monaco-theme'
 import type { PlaygroundFile } from './samples'
+import { syncModels } from './use-playground'
 
-type MonacoModule = typeof import('./monaco-setup')
+/** The lines of one step, in the colour of its state. */
+export interface Mark extends StepSource {
+  readonly kind: StopKind
+}
+
+/** A place to take the reader to. A new object goes there again. */
+export interface Destination {
+  readonly file: string
+  readonly line: number
+  readonly column: number
+}
 
 interface CodeEditorProps {
   readonly files: readonly PlaygroundFile[]
   readonly activeFile: string
+  readonly mark: Mark | null
+  readonly destination: Destination | null
   readonly onChange: (name: string, content: string) => void
-  /** Called once Monaco is loaded and every file has a model (the runner needs the models). */
-  readonly onReady?: ((api: MonacoApi) => void) | undefined
+  /** The reader put the cursor on a line. */
+  readonly onCursor: (file: string, line: number) => void
+  readonly onReady: (api: MonacoApi) => void
+  readonly onRun: () => void
+  readonly fontSize: number
+  readonly wrap: boolean
 }
 
-let monacoModule: Promise<MonacoModule> | null = null
-
-/**
- * Monaco is browser-only: loaded after mount, never during prerendering. The `SSR` guard is a
- * build-time constant, so the server bundle does not even contain the import.
- */
-function loadMonaco(): Promise<MonacoModule> {
-  if (import.meta.env.SSR) return new Promise(() => undefined)
-  monacoModule ??= import('./monaco-setup').then((mod) => {
-    mod.setupMonaco()
-    return mod
-  })
-  return monacoModule
-}
-
-const EDITOR_OPTIONS = {
+const OPTIONS: editor.IStandaloneEditorConstructionOptions = {
   minimap: { enabled: false },
   scrollBeyondLastLine: false,
-  fontSize: 13,
-  lineHeight: 20,
-  fontFamily:
-    "ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace",
+  fontFamily: "'Geist Mono Variable', ui-monospace, Menlo, Consolas, monospace",
   fontLigatures: false,
-  lineNumbersMinChars: 3,
+  lineNumbersMinChars: 4,
+  lineDecorationsWidth: 16,
   glyphMargin: false,
   folding: false,
-  lineDecorationsWidth: 8,
+  stickyScroll: { enabled: false },
   overviewRulerLanes: 0,
   overviewRulerBorder: false,
+  hideCursorInOverviewRuler: true,
   renderLineHighlight: 'none',
+  occurrencesHighlight: 'off',
   tabSize: 2,
   automaticLayout: true,
-  bracketPairColorization: { enabled: true },
-  scrollbar: { verticalScrollbarSize: 8, horizontalScrollbarSize: 8 },
-  padding: { top: 10, bottom: 10 },
+  bracketPairColorization: { enabled: false },
+  scrollbar: { verticalScrollbarSize: 10, horizontalScrollbarSize: 10 },
+  padding: { top: 8, bottom: 16 },
   fixedOverflowWidgets: true,
-} as const
-
-function EditorShell({ children }: { readonly children?: ReactNode }) {
-  return <div className="h-full w-full bg-paper-2 dark:bg-ink-2">{children}</div>
+  accessibilitySupport: 'auto',
 }
 
-/** The Monaco editor over the playground files (one model per file, switched by `activeFile`). */
-export function CodeEditor({ files, activeFile, onChange, onReady }: CodeEditorProps) {
+/** Monaco only runs in a browser. The constant removes the import from the server bundle. */
+const loadMonaco = async (): Promise<MonacoApi | null> =>
+  import.meta.env.SSR ? null : (await import('./monaco-setup')).setupMonaco()
+
+export function CodeEditor(props: CodeEditorProps) {
+  const { files, activeFile, mark, destination, fontSize, wrap } = props
   const { resolvedTheme } = useTheme()
-  const [loaded, setLoaded] = useState<MonacoModule | null>(null)
-  const [Editor, setEditor] = useState<ComponentType<EditorProps> | null>(null)
+  const host = useRef<HTMLDivElement>(null)
+  const [loaded, setLoaded] = useState<{
+    readonly api: MonacoApi
+    readonly view: editor.IStandaloneCodeEditor
+    readonly marks: editor.IEditorDecorationsCollection
+  } | null>(null)
+  // Monaco keeps the callbacks it gets at the start, so they read the latest props from here.
+  const latest = useRef(props)
+  latest.current = props
 
   useEffect(() => {
-    let cancelled = false
-    loadMonaco().then((mod) => {
-      if (cancelled) return
-      setLoaded(mod)
-      setEditor(() => mod.Editor)
+    let isGone = false
+    const cleanup: IDisposable[] = []
+    void loadMonaco().then((api) => {
+      if (!api || !host.current || isGone) return
+      const { monaco } = api
+      const view = monaco.editor.create(host.current, { ...OPTIONS, model: null })
+      const nameOf = () => view.getModel()?.uri.path.slice(1) ?? ''
+      cleanup.push(
+        view,
+        view.onDidChangeModelContent(() => {
+          const name = nameOf()
+          const value = view.getValue()
+          const file = latest.current.files.find((file) => file.name === name)
+          if (file && file.content !== value) latest.current.onChange(name, value)
+        }),
+        view.onDidChangeCursorPosition(({ position, reason }) => {
+          if (reason === monaco.editor.CursorChangeReason.Explicit)
+            latest.current.onCursor(nameOf(), position.lineNumber)
+        }),
+      )
+      view.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, () => latest.current.onRun())
+      setLoaded({ api, view, marks: view.createDecorationsCollection() })
+      latest.current.onReady(api)
     })
     return () => {
-      cancelled = true
+      isGone = true
+      for (const item of cleanup) item.dispose()
     }
   }, [])
 
-  // Every file needs a model up front — the TypeScript worker resolves `./deps` through it, and
-  // the runner emits every file — not only the tab the user opened.
   useEffect(() => {
     if (!loaded) return
-    const { monaco } = loaded
-    for (const file of files) {
-      const uri = monaco.Uri.parse(`file:///${file.name}`)
-      const model = monaco.editor.getModel(uri)
-      if (!model) monaco.editor.createModel(file.content, 'typescript', uri)
-      else if (model.getValue() !== file.content && file.name !== activeFile)
-        model.setValue(file.content)
-    }
-    onReady?.({ monaco, getTypeScriptWorker: loaded.getTypeScriptWorker })
-  }, [loaded, files, activeFile, onReady])
+    const { api, view } = loaded
+    syncModels(api, files)
+    const model = api.monaco.editor.getModel(api.monaco.Uri.parse(`file:///${activeFile}`))
+    if (model && view.getModel() !== model) view.setModel(model)
+  }, [loaded, files, activeFile])
 
-  const active = files.find((file) => file.name === activeFile)
-  if (!Editor || !loaded || !active) {
-    return (
-      <EditorShell>
-        <div className="flex h-full items-center justify-center font-mono text-xs text-neutral-500">
-          Loading editor…
-        </div>
-      </EditorShell>
-    )
-  }
+  useEffect(() => {
+    loaded?.api.monaco.editor.setTheme(themeName(resolvedTheme))
+  }, [loaded, resolvedTheme])
+
+  useEffect(() => {
+    loaded?.view.updateOptions({
+      fontSize,
+      lineHeight: Math.round(fontSize * 1.62),
+      wordWrap: wrap ? 'on' : 'off',
+    })
+  }, [loaded, fontSize, wrap])
+
+  const isHere = mark?.file === activeFile
+  const { firstLine = 0, lastLine = 0, kind = 'idle' } = isHere ? mark : {}
+  useEffect(() => {
+    if (!loaded) return
+    const { view, marks } = loaded
+    if (firstLine === 0) {
+      marks.clear()
+      return
+    }
+    const range = {
+      startLineNumber: firstLine,
+      startColumn: 1,
+      endLineNumber: lastLine,
+      endColumn: 1,
+    }
+    marks.set([
+      {
+        range,
+        options: {
+          isWholeLine: true,
+          className: `play-mark play-mark-${kind}`,
+          linesDecorationsClassName: `play-mark-edge play-mark-${kind}`,
+        },
+      },
+    ])
+    view.revealLinesInCenterIfOutsideViewport(firstLine, lastLine)
+  }, [loaded, firstLine, lastLine, kind])
+
+  useEffect(() => {
+    if (!loaded || !destination || destination.file !== activeFile) return
+    const { view } = loaded
+    view.setPosition({ lineNumber: destination.line, column: destination.column })
+    view.revealLineInCenter(destination.line)
+    view.focus()
+  }, [loaded, destination, activeFile])
+
   return (
-    <EditorShell>
-      <Editor
-        path={`file:///${active.name}`}
-        language="typescript"
-        value={active.content}
-        theme={resolvedTheme === 'dark' ? loaded.THEME_DARK : loaded.THEME_LIGHT}
-        onChange={(value) => onChange(active.name, value ?? '')}
-        options={EDITOR_OPTIONS}
-        loading={null}
-        height="100%"
-      />
-    </EditorShell>
+    <div className="play-code-host">
+      {!loaded && (
+        <pre
+          className="play-code-plain"
+          aria-hidden="true"
+          style={{ fontSize, lineHeight: `${Math.round(fontSize * 1.62)}px` }}
+        >
+          {files.find((file) => file.name === activeFile)?.content}
+        </pre>
+      )}
+      <div ref={host} className="play-code-monaco" />
+    </div>
   )
 }
-
-type EditorProps = ComponentProps<MonacoModule['Editor']>

@@ -1,96 +1,91 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+/** The editor's files and the runner of the selected example. */
+import { useCallback, useEffect, useRef, useState } from 'react'
+import type { Answer } from './answers'
 import type { MonacoApi } from './monaco-setup'
-import type { PlaygroundRunner, RunnerSnapshot } from './runner'
-import type { PlaygroundFile, PlaygroundSample } from './samples'
+import { createRunner, IDLE, type PlaygroundRunner } from './runner'
+import { ENTRY, type PlaygroundFile, type PlaygroundSample } from './samples'
 
-export interface PlaygroundState {
-  readonly sample: PlaygroundSample
-  readonly files: readonly PlaygroundFile[]
-  readonly activeFile: string
-  readonly setActiveFile: (name: string) => void
-  readonly updateFile: (name: string, content: string) => void
-  readonly loadSample: (sample: PlaygroundSample) => void
-  /** True once Monaco is loaded and every file has a model — then `run` can compile. */
-  readonly editorReady: boolean
-  readonly onEditorReady: (api: MonacoApi) => void
-  readonly run: () => void
-  readonly snapshot: RunnerSnapshot
+/** Long enough that a half-typed word is not reported as a mistake. */
+const CHECK_AFTER_MS = 800
+
+/** Make the editor hold exactly these files, because the compiler reads them from there. */
+export function syncModels({ monaco }: MonacoApi, files: readonly PlaygroundFile[]): void {
+  const uris = new Set(files.map((file) => `file:///${file.name}`))
+  for (const model of monaco.editor.getModels())
+    if (!uris.has(model.uri.toString())) model.dispose()
+  for (const file of files) {
+    const uri = monaco.Uri.parse(`file:///${file.name}`)
+    const model = monaco.editor.getModel(uri)
+    if (!model) monaco.editor.createModel(file.content, 'typescript', uri)
+    else if (model.getValue() !== file.content) model.setValue(file.content)
+  }
 }
 
-const IDLE: RunnerSnapshot = {
-  status: 'idle',
-  error: null,
-  diagnostics: [],
-  runs: [],
-  wizards: [],
-  trace: [],
-  console: [],
-  version: 0,
-}
-
-/** Editor files + the runner session behind an IDE (landing or playground). */
-export function usePlayground(initial: PlaygroundSample): PlaygroundState {
+export function usePlayground(initial: PlaygroundSample, autoRun: boolean) {
   const [sample, setSample] = useState(initial)
   const [files, setFiles] = useState<readonly PlaygroundFile[]>(initial.files)
-  const [activeFile, setActiveFile] = useState(initial.files[0]?.name ?? '')
-  const [monacoApi, setMonacoApi] = useState<MonacoApi | null>(null)
-  const [snapshot, setSnapshot] = useState<RunnerSnapshot>(IDLE)
-  const runnerRef = useRef<Promise<PlaygroundRunner> | null>(null)
-  const unsubscribeRef = useRef<(() => void) | null>(null)
+  const [isEdited, setEdited] = useState(false)
+  const [api, setApi] = useState<MonacoApi | null>(null)
+  const [snapshot, setSnapshot] = useState(IDLE)
+  const runner = useRef<PlaygroundRunner | null>(null)
+  const startsAlone = useRef(autoRun)
+  startsAlone.current = autoRun
 
-  // The runner pulls in @openwizard/core and zod: loaded on the first Run, not with the page.
-  const runner = useCallback((): Promise<PlaygroundRunner> => {
-    runnerRef.current ??= import('./runner').then(({ createRunner }) => {
-      const created = createRunner()
-      unsubscribeRef.current = created.subscribe(() => setSnapshot(created.getSnapshot()))
-      return created
-    })
-    return runnerRef.current
-  }, [])
+  const run = useCallback(() => {
+    if (!api) return
+    syncModels(api, files)
+    setEdited(false)
+    void runner.current?.run(
+      files.map((file) => file.name),
+      api,
+    )
+  }, [api, files])
 
-  useEffect(
-    () => () => {
-      unsubscribeRef.current?.()
-      void runnerRef.current?.then((created) => created.dispose())
-    },
-    [],
-  )
+  // One runner per example. A slow compile belongs to a runner that nobody listens to any more.
+  useEffect(() => {
+    if (!api) return
+    const created = createRunner()
+    runner.current = created
+    created.subscribe(() => setSnapshot(created.getSnapshot()))
+    syncModels(api, sample.files)
+    const names = sample.files.map((file) => file.name)
+    if (startsAlone.current) void created.run(names, api)
+    else void created.check(names, ENTRY, api)
+    return () => {
+      created.dispose()
+      runner.current = null
+    }
+  }, [api, sample])
 
-  const updateFile = useCallback((name: string, content: string) => {
-    setFiles((current) => current.map((file) => (file.name === name ? { name, content } : file)))
-  }, [])
+  useEffect(() => {
+    if (!api || !isEdited) return
+    const timer = setTimeout(() => {
+      syncModels(api, files)
+      void runner.current?.check(
+        files.map((file) => file.name),
+        ENTRY,
+        api,
+      )
+    }, CHECK_AFTER_MS)
+    return () => clearTimeout(timer)
+  }, [api, files, isEdited])
 
   const loadSample = useCallback((next: PlaygroundSample) => {
     setSample(next)
     setFiles(next.files)
-    setActiveFile(next.files[0]?.name ?? '')
+    setEdited(false)
+    setSnapshot(IDLE)
   }, [])
 
-  const run = useCallback(() => {
-    if (!monacoApi) return
-    const names = files.map((file) => file.name)
-    void runner().then((created) => created.run(names, sample.entry, monacoApi))
-  }, [runner, files, sample.entry, monacoApi])
+  const updateFile = useCallback((name: string, content: string) => {
+    setEdited(true)
+    setFiles((current) => current.map((file) => (file.name === name ? { name, content } : file)))
+  }, [])
 
-  // Keep the first API object: the editor reports readiness again after every model sync.
-  const onEditorReady = useCallback(
-    (api: MonacoApi) => setMonacoApi((current) => current ?? api),
+  const answer = useCallback(
+    (moment: number, given: Answer) => void runner.current?.answer(moment, given),
     [],
   )
 
-  return useMemo(
-    () => ({
-      sample,
-      files,
-      activeFile,
-      setActiveFile,
-      updateFile,
-      loadSample,
-      editorReady: monacoApi !== null,
-      onEditorReady,
-      run,
-      snapshot,
-    }),
-    [sample, files, activeFile, updateFile, loadSample, monacoApi, onEditorReady, run, snapshot],
-  )
+  return { sample, files, isEdited, api, setApi, snapshot, run, answer, loadSample, updateFile }
 }

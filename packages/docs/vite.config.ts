@@ -8,9 +8,11 @@ import rehypeSlug from 'rehype-slug'
 import remarkGfm from 'remark-gfm'
 import { defineConfig } from 'vite'
 import { resolveBasePath } from './lib/build-environment.mjs'
+import { codeThemes } from './lib/code-theme.mjs'
 import { buildDocsManifest } from './lib/docs-manifest.mjs'
-import { remarkCodeFrom, remarkRepoLinks } from './lib/remark-plugins.mjs'
-import { docsManifestPlugin, monacoLibsPlugin } from './lib/vite-plugins.mjs'
+import { flowPaths } from './lib/flow-paths.mjs'
+import { remarkCodeFrom, remarkPageHead, remarkRepoLinks } from './lib/remark-plugins.mjs'
+import { docsManifestPlugin, flowsPlugin, monacoLibsPlugin } from './lib/vite-plugins.mjs'
 
 const docsRoot = fileURLToPath(new URL('.', import.meta.url))
 const repoRoot = fileURLToPath(new URL('../..', import.meta.url))
@@ -18,18 +20,23 @@ const pagesRoot = fileURLToPath(new URL('./pages', import.meta.url))
 const githubUrl = `https://github.com/${process.env.GITHUB_REPOSITORY ?? 'abcdmku/wizard'}`
 
 const base = resolveBasePath()
-const prerenderPages = [...buildDocsManifest(docsRoot).prerenderPages, '/playground']
+const prerenderPages = [
+  ...buildDocsManifest(docsRoot).prerenderPages,
+  '/playground',
+  ...flowPaths(repoRoot),
+]
 
 export default defineConfig({
   base,
   // Markdown imported from outside this package (READMEs, design docs) is compiled to modules
   // importing react / @mdx-js/react: `dedupe` resolves those from here, not from the repo root.
   resolve: { dedupe: ['react', 'react-dom', '@mdx-js/react'] },
-  optimizeDeps: { exclude: ['virtual:docs-manifest', 'virtual:monaco-libs'] },
+  optimizeDeps: { exclude: ['virtual:docs-manifest', 'virtual:flows', 'virtual:monaco-libs'] },
   worker: { format: 'es' },
   plugins: [
     docsManifestPlugin(docsRoot),
     monacoLibsPlugin(docsRoot),
+    flowsPlugin(repoRoot),
     {
       enforce: 'pre',
       ...mdx({
@@ -38,13 +45,14 @@ export default defineConfig({
           remarkGfm,
           [remarkCodeFrom, { repoRoot }],
           [remarkRepoLinks, { repoRoot, pagesRoot, githubUrl }],
+          [remarkPageHead, { pagesRoot }],
         ],
         rehypePlugins: [
           rehypeSlug,
           [
             rehypePrettyCode,
             {
-              theme: { light: 'github-light', dark: 'github-dark' },
+              theme: codeThemes,
               keepBackground: false,
               defaultLang: 'plaintext',
               bypassInlineCode: true,

@@ -54,7 +54,25 @@ pnpm check:docs
 | `packages/docs` | Public documentation site and checked snippets |
 | `examples` | Runnable projects and their tests |
 
+## Review wizard changes
+
+The [flow index](./docs/flows/README.md) links each generated page to its TypeScript definition. Start `pnpm flows:watch` while editing or run `pnpm flows:gen` once. Review the changed maps, guides and warnings alongside the tests for the changed hooks. Commit the pages with the source. `pnpm check:docs` includes the read-only `pnpm check:flows` check.
+
+The CI summary links each changed page or registered definition to the reviewed commit. A change inside an imported helper can leave both unchanged, so review helper diffs too.
+
+See the [flow review audit](./docs/design/flow-review.md) for coverage, known warnings and how to reproduce the performance measurements.
+
+Export a named wizard from a definition module in `examples/`, `systems/` or `packages/docs/snippets/agents/`. The scanner recognizes `defineWizard` and local factories returning a definition. Children declared with their parent appear on the parent’s page. Imports run top-level code, so keep service startup in a separate file. After changing the renderer, use `pnpm docs:gen` to update both the pages and the guide snapshot.
+
+Run `pnpm exec playwright install chromium` once. Open `pnpm test:e2e:ui` to select tests, or use `pnpm test:e2e` for a headless run. Every discovered flow gets map and route checks. Add [runtime fixtures](./e2e/README.md) for decisions hidden inside hooks. CI runs both and saves the Playwright report.
+
 ## Change the docs
+
+The site is neutral greys, 1px lines and ordinary type sizes. **Colour only marks the status of a run**, in small icons, chips and thin edges: blue is running, amber waits, green is done and red has failed. Never fill an area with it. The colours and sizes are variables in `packages/docs/src/styles/base.css`.
+
+Every flow is drawn by `toFlowMap` from `@openwizard/core/inspect`. On the site, `FlowMap` in `packages/docs/src/components/map` renders it, and `demos.ts` in the same folder lists the wizard behind each live example. Give a page a live example by adding an entry under its slug.
+
+Nothing on a page may move up or down unless the reader asked for it. Reserve room for a status, a result or a button that appears later, keep changing text on one line, and scroll inside panes. A setting a reader can change goes into the View menu and is kept with `useStored`.
 
 Write for someone who has not used a workflow engine. A page teaches one idea, in this order:
 

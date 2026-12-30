@@ -9,6 +9,12 @@ Node.js 22 or newer and pnpm 10. The build tools need Node.js 22, and the publis
 ```sh
 pnpm install
 pnpm build                              # packages must be built before examples and API checks
+pnpm flows:gen                          # regenerate the review pages from source
+pnpm check:flows                        # read-only drift check
+pnpm flows:ui                           # build an offline test explorer and print its file URL
+pnpm test:e2e                           # generate the cases and run them in Chromium
+pnpm test:e2e:ui                        # select and debug cases in Playwright
+pnpm bench:inspect                      # compare built graph and renderer timings
 pnpm --filter @openwizard/core test     # one package while you work
 pnpm typecheck && pnpm lint && pnpm test
 pnpm check:api && pnpm check:docs
@@ -35,6 +41,13 @@ pnpm examples
 | `examples`, `systems` | Runnable projects and four larger reference systems |
 | `api/*.d.ts` | Snapshots of every public declaration, compared in CI |
 | `docs/design` | Architecture plan, machine spec and decision records |
+| `docs/flows` | [Generated maps and guides](docs/flows/README.md) for the examples and systems |
+
+## Review a flow change
+
+1. Read the [flow index](docs/flows/README.md), then the linked definition. Check the code inside each changed hook. A map can only show declared targets.
+2. Run `pnpm flows:watch` while editing or `pnpm flows:gen` once. [Discovery](scripts/lib/discover-flows.mjs) finds named exports of `defineWizard` and local factories in `examples`, `systems` and `packages/docs/snippets/agents`. Keep server startup and other side effects out of definition modules. They are imported during generation.
+3. Review `git diff -- docs/flows` and check for new pages with `git status --short docs/flows`. Include the changed pages with the source. Playwright checks declared routes automatically. Add [runtime cases](e2e/README.md) for the actual inputs, hook decisions and service calls. Run `pnpm exec playwright install chromium` once and use the command in the page's Tests section.
 
 ## Rules
 
@@ -55,6 +68,7 @@ The first five come from `docs/design/architecture-plan.md`.
 |---|---|
 | A public type or doc comment | `pnpm build && pnpm check:api:update`, and review the diff under `api/` |
 | An export or its summary line | `pnpm docs:gen` |
+| Inspection output | `pnpm docs:gen` updates the flow pages and the guide's example snapshot |
 | A file under `packages/docs/snippets` that a Markdown file shows with `title="..."` | `node scripts/check-readme-quickstart.mjs --write README.md packages/core/AGENTS.md` |
 | Behaviour a user can see | `pnpm changeset`, choosing only the packages whose behaviour changed |
 

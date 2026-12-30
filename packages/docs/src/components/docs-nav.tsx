@@ -1,35 +1,7 @@
 import { Link } from '@tanstack/react-router'
-import { ChevronRight, FlaskConical } from 'lucide-react'
-import { docsNavItems, docsPageMap, docsPages, docsSections, prefetchPage } from '../lib/docs'
-
-function NavLink({
-  slug,
-  title,
-  active,
-  onNavigate,
-}: {
-  readonly slug: string
-  readonly title: string
-  readonly active: boolean
-  readonly onNavigate?: (() => void) | undefined
-}) {
-  const prefetch = () => prefetchPage(slug)
-  return (
-    <Link
-      to="/$"
-      params={{ _splat: slug }}
-      preload="intent"
-      onMouseEnter={prefetch}
-      onFocus={prefetch}
-      onClick={onNavigate}
-      aria-current={active ? 'page' : undefined}
-      className={`docs-nav-link ${active ? 'docs-nav-link-active' : ''}`}
-    >
-      <span>{title}</span>
-      {active && <span className="docs-nav-active-dot" aria-hidden="true" />}
-    </Link>
-  )
-}
+import { useEffect, useRef } from 'react'
+import { docsNavItems, docsPageMap, docsSections, prefetchPage } from '../lib/docs'
+import { withBase } from '../lib/site'
 
 export function DocsNav({
   currentSlug,
@@ -38,69 +10,50 @@ export function DocsNav({
   readonly currentSlug: string
   readonly onNavigate?: (() => void) | undefined
 }) {
-  return (
-    <nav className="docs-nav" aria-label="Documentation">
-      <p className="docs-nav-eyebrow">Browse</p>
-      {docsNavItems.map((item) => {
-        if (item.type === 'page') {
-          const page = docsPageMap.get(item.slug)
-          if (!page) return null
-          const children = docsPages.filter((candidate) => candidate.section === page.slug)
-          return (
-            <div key={`page-${page.slug}`} className="docs-nav-start">
-              <NavLink
-                slug={page.slug}
-                title={page.title}
-                active={page.slug === currentSlug}
-                onNavigate={onNavigate}
-              />
-              {children.map((child) => (
-                <NavLink
-                  key={child.slug}
-                  slug={child.slug}
-                  title={child.title}
-                  active={child.slug === currentSlug}
-                  onNavigate={onNavigate}
-                />
-              ))}
-            </div>
-          )
-        }
+  const nav = useRef<HTMLElement>(null)
+  useEffect(() => {
+    const link = nav.current?.querySelector(`a[data-page="${CSS.escape(currentSlug)}"]`)
+    link?.scrollIntoView({ block: 'nearest' })
+  }, [currentSlug])
 
-        const section = docsSections.find((candidate) => candidate.id === item.id)
+  const pageLink = (slug: string) => {
+    const page = docsPageMap.get(slug)
+    if (!page) return null
+    const prefetch = () => prefetchPage(slug)
+    return (
+      <Link
+        key={slug}
+        to="/$"
+        params={{ _splat: slug }}
+        preload="intent"
+        activeOptions={{ exact: true }}
+        onMouseEnter={prefetch}
+        onFocus={prefetch}
+        onClick={onNavigate}
+        aria-current={slug === currentSlug ? 'page' : undefined}
+        data-page={slug}
+      >
+        {page.title}
+      </Link>
+    )
+  }
+
+  return (
+    <nav ref={nav} className="docs-nav" aria-label="Documentation">
+      {docsNavItems.map((item) => {
+        if (item.type === 'page') return <section key={item.slug}>{pageLink(item.slug)}</section>
+        const section = docsSections.find(({ id }) => id === item.id)
         if (!section) return null
         return (
-          <details key={section.id} className="docs-nav-section" open>
-            <summary>
-              <span>{section.title}</span>
-              <ChevronRight aria-hidden="true" />
-            </summary>
-            <div className="docs-nav-section-links">
-              {section.slugs.map((slug) => {
-                const page = docsPageMap.get(slug)
-                return page ? (
-                  <NavLink
-                    key={slug}
-                    slug={slug}
-                    title={page.title}
-                    active={slug === currentSlug}
-                    onNavigate={onNavigate}
-                  />
-                ) : null
-              })}
-            </div>
-          </details>
+          <section key={section.id}>
+            <h2>{section.title}</h2>
+            {section.slugs.map(pageLink)}
+          </section>
         )
       })}
-
-      <Link to="/playground" onClick={onNavigate} className="docs-nav-playground">
-        <FlaskConical aria-hidden="true" />
-        <span>
-          Try it in the browser
-          <small className="docs-nav-playground-detail">Edit and run a wizard</small>
-        </span>
-        <ChevronRight aria-hidden="true" />
-      </Link>
+      <section>
+        <a href={withBase('/typedoc/')}>Generated API</a>
+      </section>
     </nav>
   )
 }
