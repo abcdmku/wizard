@@ -16,6 +16,7 @@ const PATHS = {
   filter: 'M2.5 4h11M4.5 8h7M6.5 12h3',
   up: 'M4 10l4-4 4 4',
   down: 'M4 6l4 4 4-4',
+  refresh: 'M13 8a5 5 0 1 1-1.6-3.7M13 2.5v3h-3',
 } as const
 
 export type IconName = keyof typeof PATHS

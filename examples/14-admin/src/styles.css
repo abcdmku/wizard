@@ -1,0 +1,8 @@
+:root {
+  color-scheme: light dark;
+  background: light-dark(#ffffff, #06090e);
+  scrollbar-gutter: stable;
+}
+body {
+  margin: 0;
+}

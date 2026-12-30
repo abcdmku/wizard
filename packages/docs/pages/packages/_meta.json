@@ -3,6 +3,7 @@
   "core": "Core",
   "react": "React",
   "devtools": "Devtools",
+  "admin": "Admin screens",
   "durable": "Durable",
   "drizzle": "Drizzle",
   "http": "HTTP",

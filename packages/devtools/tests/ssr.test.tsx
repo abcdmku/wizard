@@ -4,6 +4,8 @@ import { inspect } from '@openwizard/core/inspect'
 import { renderToString } from 'react-dom/server'
 import { expect, it } from 'vitest'
 import { Devtools, EventLog, StepInspector, Timeline, WizardGraph } from '../src'
+import { Admin, EndpointExplorer, ScopeExplorer } from '../src/admin'
+import { makeAPI } from './admin/fixture'
 import { makeRun, pipeline } from './fixture'
 
 it('renders the panel, open and closed, and each part on a server', async () => {
@@ -21,4 +23,13 @@ it('renders the panel, open and closed, and each part on a server', async () => 
     renderToString(<StepInspector source={run} step="form" graph={inspect(pipeline)} />),
   ).toContain('call run.next() to continue')
   run.dispose()
+})
+
+it('renders the admin screens on a server without a request', () => {
+  const { document: api, requests } = makeAPI()
+  expect(renderToString(<Admin document={api} />)).toContain('New subscription')
+  expect(renderToString(<Admin document="/openapi.json" />)).toContain('Loading')
+  expect(renderToString(<EndpointExplorer document={api} />)).toContain('Create a run of orders')
+  expect(renderToString(<ScopeExplorer document={api} />)).toContain('orders:webhooks:write')
+  expect(requests).toEqual([])
 })

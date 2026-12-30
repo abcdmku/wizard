@@ -15,6 +15,7 @@
     "typedoc/effect.ts",
     "typedoc/react.ts",
     "typedoc/devtools.ts",
+    "typedoc/devtools-admin.ts",
     "typedoc/opentelemetry.ts",
     "typedoc/http.ts"
   ],

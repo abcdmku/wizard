@@ -21,8 +21,25 @@
         "default": "./dist/index.cjs"
       }
     },
+    "./admin": {
+      "import": {
+        "types": "./dist/admin.d.ts",
+        "default": "./dist/admin.js"
+      },
+      "require": {
+        "types": "./dist/admin.d.cts",
+        "default": "./dist/admin.cjs"
+      }
+    },
     "./style.css": "./dist/style.css",
     "./package.json": "./package.json"
+  },
+  "typesVersions": {
+    "*": {
+      "admin": [
+        "./dist/admin.d.ts"
+      ]
+    }
   },
   "files": [
     "dist",
@@ -38,11 +55,18 @@
   },
   "peerDependencies": {
     "@openwizard/core": "workspace:^",
+    "@openwizard/http": "workspace:^",
     "react": "^18 || ^19",
     "react-dom": "^18 || ^19"
   },
+  "peerDependenciesMeta": {
+    "@openwizard/http": {
+      "optional": true
+    }
+  },
   "devDependencies": {
     "@openwizard/core": "workspace:*",
+    "@openwizard/http": "workspace:*",
     "@testing-library/react": "^16.3.2",
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.4",
@@ -58,6 +82,8 @@
     "react",
     "timeline",
     "time-travel",
+    "webhooks",
+    "admin",
     "typescript"
   ],
   "repository": {
