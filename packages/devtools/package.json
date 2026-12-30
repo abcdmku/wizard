@@ -1,6 +1,6 @@
 {
   "name": "@openwizard/devtools",
-  "version": "0.1.0-next.0",
+  "version": "0.1.0-next.1",
   "description": "A docked panel that shows where an OpenWizard run is, why it is stuck, and how it got there.",
   "license": "MIT",
   "type": "module",
