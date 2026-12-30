@@ -21,6 +21,25 @@ test.beforeEach(async ({ page }) => {
   })
 })
 
+test('the homepage links directly to the refund diagram it describes', async ({ page }) => {
+  await page.goto('./')
+  const headline = await page.getByRole('heading', { level: 1 }).innerText()
+  await expect(page.locator('meta[property="og:image:alt"]')).toHaveAttribute('content', headline)
+  const descriptions = page.locator('.review .flow-about')
+  await expect(descriptions.first()).toBeVisible()
+  for (const description of await descriptions.all()) {
+    expect(
+      await description.evaluate(
+        (el) => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight + 1,
+      ),
+    ).toBe(true)
+  }
+  await page.getByRole('link', { name: 'Explore the refund flow' }).tap()
+  await expect(page).toHaveURL(/flows\/refund\/?$/)
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('refund')
+  await expect(page.locator('.flow-split .flow-map')).toBeVisible()
+})
+
 test('all four tabs fit and the map leaves the demo controls tappable', async ({ page }) => {
   await page.goto('./')
   const tabs = page.getByRole('tablist')

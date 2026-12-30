@@ -4,10 +4,10 @@ const sourceUrl = import.meta.env.VITE_SOURCE_URL
 
 export const site = {
   name: 'OpenWizard',
-  tagline: 'Workflows that pick up where they left off.',
+  tagline: 'Workflows that document your business logic.',
   /** Used in search results. */
   description:
-    'Keep payments, approvals and onboarding moving through delays and outages. OpenWizard lets your TypeScript app retry failed steps and resume from saved progress, even days later.',
+    'OpenWizard runs your workflows and generates diagrams and guides from the same code. See what happens when an order goes 48 hours without approval.',
   shareImage: `https://${repository.split('/')[0]}.github.io${withBase('/brand/cover.jpg')}`,
   repositoryUrl: `https://github.com/${repository}`,
   /** Files of the branch this site was built from. */

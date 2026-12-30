@@ -18,9 +18,9 @@ export function Landing() {
             <RunWindow>
               <OrderCode />
             </RunWindow>
+            <Review />
             <Features />
             <Failures />
-            <Review />
             <Packages />
           </div>
         </main>

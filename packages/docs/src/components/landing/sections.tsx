@@ -173,22 +173,23 @@ export function Review() {
   return (
     <section className="band review">
       <div className="band-head">
-        <h2>Easy to review, for people and agents</h2>
+        <h2>Which refunds need approval?</h2>
         <p>
-          The definition can describe itself. Nothing below runs your code, and none of it is drawn
-          by hand, so a check in CI can tell when a page is out of date.
+          In this example, a $99 refund goes through automatically. A $100 refund waits for a
+          manager. OpenWizard draws both paths from the code so your team can review the policy
+          before it goes live.
         </p>
-        <Link to="/flows" className="button button-line">
-          Browse the flows in this repository
+        <Link to="/flows/$slug" params={{ slug: 'refund' }} className="button button-line">
+          Explore the refund flow
         </Link>
       </div>
       <div className="review-body">
         <div className="frame">
           <div className="run-bar">
-            <code>toSVG(inspect(refund))</code>
+            <code>refund.ts</code>
           </div>
           <div className="run-map">
-            <FlowMap graph={reviewed} row={50} />
+            <FlowMap graph={reviewed} row={76} />
           </div>
         </div>
         <dl>
