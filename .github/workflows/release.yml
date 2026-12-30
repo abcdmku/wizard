@@ -3,38 +3,106 @@ name: Release
 on:
   push:
     branches: [main]
+    tags: ['v*-next.*']
 
-concurrency: release-${{ github.ref }}
+concurrency: npm-release
 
 permissions:
-  contents: write
-  pull-requests: write
-  id-token: write
+  contents: read
 
 jobs:
-  release:
+  check:
     runs-on: ubuntu-latest
+    outputs:
+      mode: ${{ steps.select.outputs.mode }}
+      packed: ${{ steps.pack.outputs.pack-dir-artifact-id }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           fetch-depth: 0
+          persist-credentials: false
+      - name: Require the matching version tag at the tip of v3
+        if: github.ref_type == 'tag'
+        run: |
+          test "$GITHUB_SHA" = "$(git rev-parse origin/v3)"
+          test "$GITHUB_REF_NAME" = "v$(jq -r .version packages/core/package.json)"
       - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
-          node-version: 22
-          cache: pnpm
-          registry-url: https://registry.npmjs.org
+          node-version: 24
+          package-manager-cache: false
       - run: pnpm install --frozen-lockfile
-      # The same gate as CI, including packed-manifest and export validation.
       - run: pnpm release:check
-      - name: Create release PR or publish
-        uses: changesets/action@v1
+      - id: select
+        uses: changesets/action/select-mode@v2
+      - name: Require a versioned prerelease
+        if: github.ref_type == 'tag' && steps.select.outputs.mode == 'version'
+        run: exit 1
+      - name: Read the exact Changesets plan used for packing
+        if: github.ref_type == 'tag' && steps.select.outputs.mode == 'publish'
+        uses: actions/download-artifact@v8
         with:
-          publish: pnpm release:publish
-          title: 'chore: release'
-          commit: 'chore: release'
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-          NPM_CONFIG_PROVENANCE: true
+          artifact-ids: ${{ steps.select.outputs.publish-plan-artifact-id }}
+          merge-multiple: true
+          path: ${{ runner.temp }}/plan
+      - name: Verify scope, access, version and npm tag
+        if: github.ref_type == 'tag' && steps.select.outputs.mode == 'publish'
+        run: node scripts/prerelease.mjs check "$RUNNER_TEMP/plan/publish-plan.json"
+      - id: pack
+        if: steps.select.outputs.mode == 'publish'
+        uses: changesets/action/pack@v2
+        with:
+          publish-plan-artifact-id: ${{ steps.select.outputs.publish-plan-artifact-id }}
+
+  version:
+    needs: check
+    if: github.ref == 'refs/heads/main' && needs.check.outputs.mode == 'version'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - uses: changesets/action/version@v2
+        with:
+          pr-title: 'chore: release'
+          commit-message: 'chore: release'
+
+  publish:
+    needs: check
+    if: needs.check.outputs.mode == 'publish' || (github.ref_type == 'tag' && needs.check.outputs.mode == 'none')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+      # pnpm 10 delegates tarball publication to npm. Dist-tag OIDC needs npm >=11.21.
+      - run: npm install --global npm@11.21.3 --ignore-scripts --no-audit --no-fund
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Publish the checked tarballs with npm Trusted Publishing
+        if: needs.check.outputs.mode == 'publish'
+        uses: changesets/action/publish@v2
+        with:
+          pack-dir-artifact-id: ${{ needs.check.outputs.packed }}
+          create-github-releases: ${{ github.ref_type == 'branch' }}
+          push-git-tags: true
+      - name: Align latest only within the same prerelease series
+        if: github.ref_type == 'tag'
+        run: node scripts/prerelease.mjs promote

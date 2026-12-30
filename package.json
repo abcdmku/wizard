@@ -19,7 +19,7 @@
     "typecheck": "tsc -p tsconfig.test.json",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:scripts": "tsx --test scripts/flow-matrix.test.mjs scripts/dx-audit/dx-audit.test.mjs scripts/flow-docs.test.mjs scripts/discover-flows.test.mjs scripts/flow-paths.test.mjs scripts/flow-routes.test.mjs",
+    "test:scripts": "tsx --test scripts/flow-matrix.test.mjs scripts/dx-audit/dx-audit.test.mjs scripts/flow-docs.test.mjs scripts/discover-flows.test.mjs scripts/flow-paths.test.mjs scripts/flow-routes.test.mjs scripts/prerelease.test.mjs",
     "test:canary": "node ./scripts/check-type-canary.mjs",
     "lint": "biome check .",
     "lint:fix": "biome check --write .",

@@ -1,14 +1,34 @@
 # Releasing
 
-This repository uses Changesets for package versions and
-`changesets/action` for the `main` branch release workflow. Do not edit package
-versions by hand. The build toolchain requires Node 22. Published packages are
-validated for the Node 20 runtime in CI.
+Changesets manages package versions. The [release workflow](.github/workflows/release.yml)
+checks and packs the code before giving a separate publish job permission to
+request a short-lived GitHub identity token. No npm token is required. Use
+Node 22 or newer and pnpm 10 locally. Published packages support Node 20.
+
+## Connect a package to GitHub Actions
+
+Sign in as a maintainer with [two-factor authentication](https://docs.npmjs.com/configuring-two-factor-authentication/).
+In the package's npm settings, open **Trusted publishing** and select **GitHub Actions**.
+Check for an existing connection first. The settings for this repository are the same
+for [core](https://www.npmjs.com/package/@openwizard/core/access),
+[react](https://www.npmjs.com/package/@openwizard/react/access),
+[devtools](https://www.npmjs.com/package/@openwizard/devtools/access) and the other public packages.
+
+| Field | Value |
+|---|---|
+| Organization or user | `abcdmku` |
+| Repository | `wizard` |
+| Workflow filename | `release.yml` |
+| Environment | Leave blank |
+| Allowed actions | Enable **Allow npm publish** and **Allow npm dist-tag** |
+
+Configure each package when it is ready to ship. A new connection expires
+unless the first publish succeeds [within two days](https://docs.npmjs.com/trusted-publishers/).
+The workflow uses GitHub-hosted runners and npm 11.21 or newer for dist-tag access.
 
 ## Before a release
 
-1. Confirm the intended public packages and npm scope access. The prerelease
-   workflow uses the `NPM_API_KEY` secret in GitHub Actions. Never commit registry credentials.
+1. Confirm the intended public packages and their trusted publishers.
 2. Install with the locked toolchain and run the complete gate:
 
    ```bash
@@ -22,9 +42,7 @@ validated for the Node 20 runtime in CI.
    examples and docs site, and verifies the npm dry-run manifests and export
    targets for every non-private package under `packages/*`.
 3. Review the API snapshots, generated docs, changelogs, package file lists and
-   the release diff. The initial public release must include a minor changeset
-   for core, React and devtools, plus a deliberate changeset for any additional
-   public package that is ready to ship.
+   the release diff.
 
 ## Prerelease
 
@@ -43,13 +61,14 @@ git commit -m "chore: prepare next prerelease"
 
 Skip `pre enter` when `.changeset/pre.json` already selects `next`. Check
 `pnpm exec changeset publish-plan` against the intended packages and versions.
-After verifying the release commit, npm ownership and credentials, push the
+After verifying the release commit and trusted publishers, push the
 commit to `v3`. Pushing the matching Git tag (for example, `v0.1.0-next.2`)
-starts [Publish next](.github/workflows/prerelease.yml) at the tip of `v3`.
+starts the release workflow at the tip of `v3`.
 It reruns the release checks, packs the planned packages and publishes with
 provenance under `next`. It advances `latest` only when it already points to
-an earlier `next` in the same version series. After checking npm, run
-`pnpm exec changeset git-tag` and push the new package tags.
+an earlier `next` in the same version series. Changesets pushes the package tags.
+If only npm permissions need fixing, correct the connection and retry the
+failed job on the same commit.
 
 ## Stable release
 
@@ -63,18 +82,15 @@ pnpm release:check
 git diff --check
 git add .changeset packages package.json pnpm-lock.yaml
 git commit -m "chore: prepare 0.1.0"
-git push origin main
 ```
 
-The stable release workflow runs only on `main`. `changesets/action` first creates or
-updates the release PR. After that PR is merged, the workflow publishes with
-provenance and creates the version tag (expected: `v0.1.0`). The workflow uses
-`NODE_AUTH_TOKEN` for npm registry authentication and `id-token: write` plus
-`NPM_CONFIG_PROVENANCE=true` for npm provenance.
+Review the version changes in a pull request to `main`. When the versioned
+commit lands on `main`, the workflow publishes with provenance, pushes
+package tags and creates GitHub releases.
 
 For a normal stable release that is not exiting prerelease mode, leave the
-pending changeset files in place and push them to `main`. Let the action create
-the release PR rather than running `changeset version` locally.
+pending changeset files in place. When they land on `main`, Changesets creates
+or updates the release PR. Review and merge it to publish.
 
 ## Verify after publishing
 
