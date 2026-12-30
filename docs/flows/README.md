@@ -31,7 +31,7 @@ Read a map from top to bottom. A solid line always runs. A dashed line runs only
 | **[10-pipeline](./10-pipeline.md)** | Stores a batch after review. Low scores and missed approval deadlines send the batch to quarantine. | events, branches, deadlines, retries | 28 |
 | **[11-order-workflow](./11-order-workflow.md)** | Reserves stock, charges the customer, requests shipment and waits for the carrier webhook. | events, deadlines, retries, rollback | 17 |
 | **[13-deployment-probe](./13-deployment-probe.md)** | Checks that a deployed build can run a wizard by echoing a request ID. | one step after another | 2 |
-| **[14-fulfilment](./14-fulfilment.md)** | orders | events | 0 |
+| **[14-fulfilment](./14-fulfilment.md)** | Waits for the payment provider to confirm the charge, then ships the order. | events | 4 |
 
 ## Reference systems
 

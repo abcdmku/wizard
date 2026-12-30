@@ -5,6 +5,7 @@ import { z } from 'zod'
 export const fulfilment = defineWizard(
   {
     name: 'orders',
+    description: 'Waits for the payment provider to confirm the charge, then ships the order.',
     context: z.object({
       sku: z.string().describe('What was ordered'),
       quantity: z.number().int().positive(),
