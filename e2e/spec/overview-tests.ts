@@ -18,6 +18,14 @@ const broken = caseOf('refund', 'Request 99, policy approval, attempt 3')
 const ERROR = 'Expected 1 refund\nReceived 2'
 
 export function testOverview() {
+  test('the home link and tab icon work in the offline explorer', async ({ page }) => {
+    await page.goto(home)
+    const logo = page.getByRole('link', { name: 'All workflows', exact: true }).locator('img')
+    await expect(logo).toBeVisible()
+    await expect(logo).not.toHaveJSProperty('naturalWidth', 0)
+    await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', 'favicon.svg')
+  })
+
   test('Run everything, then open a workflow to see what its cases reached', async ({ page }) => {
     await runEverything(page)
     await expect(summary(page).getByRole('status')).toHaveText(`All ${total} cases passed.`)

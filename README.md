@@ -1,4 +1,4 @@
-# OpenWizard
+# <img src="./packages/docs/public/brand/symbol.svg" width="32" height="32" alt="" align="absmiddle"> OpenWizard
 
 OpenWizard runs typed wizards and workflows in TypeScript. A step runs work, collects a form, waits for an event or a deadline, chooses a branch or runs another wizard, and a run can be saved as JSON and resumed later.
 

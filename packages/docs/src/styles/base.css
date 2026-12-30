@@ -26,19 +26,21 @@
     Consolas, "Liberation Mono", monospace;
 }
 
-/* Neutral greys and 1px lines. Colour marks the status of a run, in icons, chips and thin edges. */
+/* Ink, blue and the status colors shared by the docs and run views. */
 :root {
   color-scheme: light;
   --bg: #ffffff;
-  --panel: #fafafa;
-  --raised: #f1f1f3;
-  --line: #e4e4e7;
-  --line-strong: #c4c4cc;
-  --ink: #09090b;
-  --text: #3f3f46;
-  --muted: #60606a;
+  --panel: #f6f8fb;
+  --raised: #edf1f7;
+  --line: #dfe4ed;
+  --line-strong: #bdc6d6;
+  --ink: #090b10;
+  --text: #363d4b;
+  --muted: #566073;
   --ok: #15803d;
-  --run: #2563eb;
+  --blue: #214fff;
+  --tint: color-mix(in srgb, var(--run) 9%, var(--bg));
+  --run: var(--blue);
   --wait: #8f5606;
   --bad: #dc2626;
   --header: 56px;
@@ -48,16 +50,16 @@
 }
 .dark {
   color-scheme: dark;
-  --bg: #0a0a0a;
-  --panel: #101011;
-  --raised: #1a1a1d;
-  --line: #232326;
-  --line-strong: #45454d;
-  --ink: #fafafa;
-  --text: #c8c8d0;
-  --muted: #94949f;
+  --bg: #06090e;
+  --panel: #0e121b;
+  --raised: #191f2b;
+  --line: #242b38;
+  --line-strong: #414d63;
+  --ink: #f9faff;
+  --text: #c9d1df;
+  --muted: #98a4b8;
   --ok: #4ade80;
-  --run: #60a5fa;
+  --run: #83adff;
   --wait: #fbbf24;
   --bad: #f87171;
 }
@@ -92,8 +94,8 @@ button {
   padding: 0 12px;
   border: 1px solid transparent;
   border-radius: 7px;
-  background: var(--ink);
-  color: var(--bg);
+  background: var(--blue);
+  color: white;
   font-size: 13.5px;
   font-weight: 500;
   letter-spacing: -0.005em;
@@ -103,7 +105,7 @@ button {
     border-color 0.12s;
 }
 .button:hover {
-  background: color-mix(in srgb, var(--ink) 86%, var(--bg));
+  background: color-mix(in srgb, var(--blue) 85%, black);
 }
 .button:disabled {
   opacity: 0.4;

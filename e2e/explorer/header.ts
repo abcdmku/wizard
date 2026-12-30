@@ -1,27 +1,7 @@
 /** The top of every page: where you are, and the way to anything else. */
-import { h, setText, svg } from './dom'
+import { h, setText } from './dom'
 import { icon } from './icons'
 import { createMenu } from './menu'
-
-const mark = () =>
-  svg(
-    'svg',
-    {
-      viewBox: '0 0 40 28',
-      width: 25,
-      height: 18,
-      fill: 'none',
-      stroke: 'currentColor',
-      'aria-hidden': 'true',
-    },
-    svg('path', {
-      d: 'M5 5l8 17h1l6-12 6 12h1l8-17',
-      'stroke-width': 4,
-      'stroke-linejoin': 'round',
-    }),
-    svg('circle', { cx: 5, cy: 5, r: 3.2, 'stroke-width': 3, class: 'mark-start' }),
-    svg('circle', { cx: 35, cy: 5, r: 4.2, fill: 'currentColor', stroke: 'none' }),
-  )
 
 export function createHeader(openSearch: () => void) {
   const place = h('h1', {})
@@ -30,7 +10,11 @@ export function createHeader(openSearch: () => void) {
   const element = h(
     'header',
     { class: 'top' },
-    h('a', { href: '#', class: 'brand', 'aria-label': 'All workflows' }, mark()),
+    h(
+      'a',
+      { href: '#', class: 'brand', 'aria-label': 'All workflows' },
+      h('img', { src: 'symbol.svg', width: 24, height: 24, alt: '' }),
+    ),
     h('nav', { class: 'crumbs', 'aria-label': 'Place' }, home, slash, place),
     h(
       'button',

@@ -91,7 +91,11 @@ await Promise.all([
 ])
 copyFileSync(new URL('explorer/index.html', source), new URL('index.html', dir))
 
-// The docs site owns the brand fonts.
+// Keep the explorer self-contained, including when opened over file://.
+for (const asset of ['symbol.svg', 'favicon.svg']) {
+  copyFileSync(new URL(`../packages/docs/public/brand/${asset}`, import.meta.url), out(asset))
+}
+
 const docs = createRequire(new URL('../packages/docs/package.json', import.meta.url))
 for (const font of ['geist', 'geist-mono'])
   copyFileSync(

@@ -1,0 +1,50 @@
+@font-face {
+  font-family: "Geist";
+  src: url("./geist.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Geist Mono";
+  src: url("./geist-mono.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+:root {
+  --dim-toolbar-contents-height: 3.5rem;
+  --light-color-background: #fff;
+  --light-color-background-secondary: #f6f8fb;
+  --light-color-background-active: #edf1ff;
+  --light-color-text: #090b10;
+  --light-color-text-aside: #566073;
+  --light-color-accent: #dfe4ed;
+  --light-color-link: #214fff;
+  --dark-color-background: #06090e;
+  --dark-color-background-secondary: #0e121b;
+  --dark-color-background-active: #191f2b;
+  --dark-color-text: #f9faff;
+  --dark-color-text-aside: #98a4b8;
+  --dark-color-accent: #242b38;
+  --dark-color-link: #83adff;
+}
+body {
+  font-family: "Geist", system-ui, sans-serif;
+}
+code,
+pre {
+  font-family: "Geist Mono", monospace;
+}
+.tsd-page-toolbar .title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 620;
+  letter-spacing: -0.03em;
+}
+.tsd-page-toolbar .title::before {
+  width: 22px;
+  height: 22px;
+  background: currentColor;
+  mask: url("./favicon.svg") center / contain no-repeat;
+  content: "";
+}

@@ -50,9 +50,9 @@
   color: var(--ink);
 }
 .flow-filter fieldset button[aria-pressed="true"] {
-  border-color: var(--ink);
-  background: var(--ink);
-  color: var(--bg);
+  border-color: var(--blue);
+  background: var(--blue);
+  color: white;
 }
 .flow-filter output {
   flex: none;

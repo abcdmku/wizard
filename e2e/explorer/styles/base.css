@@ -9,20 +9,20 @@
   font-weight: 100 900;
 }
 
-/* The tokens of the docs site. Colour marks the status of a run and nothing else. */
+/* Match the docs site in both themes. */
 :root {
   color-scheme: light dark;
-  --bg: light-dark(#ffffff, #0a0a0a);
-  --panel: light-dark(#ffffff, #101011);
-  --quiet: light-dark(#fafafa, #0d0d0e);
-  --raised: light-dark(#f1f1f3, #1a1a1d);
-  --line: light-dark(#e4e4e7, #232326);
-  --line-strong: light-dark(#c4c4cc, #45454d);
-  --ink: light-dark(#09090b, #fafafa);
-  --text: light-dark(#3f3f46, #c8c8d0);
-  --muted: light-dark(#60606a, #94949f);
+  --bg: light-dark(#ffffff, #06090e);
+  --panel: light-dark(#ffffff, #0e121b);
+  --quiet: light-dark(#f6f8fb, #0b0f17);
+  --raised: light-dark(#edf1f7, #191f2b);
+  --line: light-dark(#dfe4ed, #242b38);
+  --line-strong: light-dark(#bdc6d6, #414d63);
+  --ink: light-dark(#090b10, #f9faff);
+  --text: light-dark(#363d4b, #c9d1df);
+  --muted: light-dark(#566073, #98a4b8);
   --ok: light-dark(#15803d, #4ade80);
-  --run: light-dark(#2563eb, #60a5fa);
+  --run: light-dark(#214fff, #83adff);
   --wait: light-dark(#a16207, #fbbf24);
   --bad: light-dark(#dc2626, #f87171);
   --sans:

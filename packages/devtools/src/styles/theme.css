@@ -1,17 +1,17 @@
 /* @openwizard/devtools. Every rule sits under `.owd`.
    The variables have no specificity, so `.owd { --owd-run: teal }` in an app always wins. */
 :where(.owd) {
-  --owd-bg: light-dark(#ffffff, #101011);
-  --owd-panel: light-dark(#fafafa, #0a0a0a);
-  --owd-raised: light-dark(#f1f1f3, #1a1a1d);
-  --owd-line: light-dark(#e4e4e7, #232326);
-  --owd-line-strong: light-dark(#c4c4cc, #45454d);
-  --owd-ink: light-dark(#09090b, #fafafa);
-  --owd-text: light-dark(#3f3f46, #c8c8d0);
-  --owd-muted: light-dark(#60606a, #94949f);
-  --owd-faint: light-dark(#6e6e78, #84848f);
+  --owd-bg: light-dark(#ffffff, #0e121b);
+  --owd-panel: light-dark(#f6f8fb, #06090e);
+  --owd-raised: light-dark(#edf1f7, #191f2b);
+  --owd-line: light-dark(#dfe4ed, #242b38);
+  --owd-line-strong: light-dark(#bdc6d6, #414d63);
+  --owd-ink: light-dark(#090b10, #f9faff);
+  --owd-text: light-dark(#363d4b, #c9d1df);
+  --owd-muted: light-dark(#566073, #98a4b8);
+  --owd-faint: light-dark(#606a7d, #909caf);
   --owd-ok: light-dark(#15803d, #4ade80);
-  --owd-run: light-dark(#2563eb, #60a5fa);
+  --owd-run: light-dark(#214fff, #83adff);
   --owd-wait: light-dark(#a16207, #fbbf24);
   --owd-bad: light-dark(#dc2626, #f87171);
   --owd-font:

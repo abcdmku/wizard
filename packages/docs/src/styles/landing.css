@@ -1,30 +1,37 @@
-.landing,
+.landing-content,
 .site-footer {
   max-width: var(--page);
   margin-inline: auto;
-}
-.landing {
   padding-inline: var(--gutter);
 }
 .hero {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding-block: clamp(56px, 8vw, 104px) clamp(40px, 5vw, 60px);
-  text-align: center;
+  position: relative;
+  isolation: isolate;
+  padding-block: clamp(64px, 7.5vw, 104px);
+  padding-inline: max(var(--gutter), calc((100% - var(--page)) / 2 + var(--gutter)));
+}
+.hero::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 -90px;
+  background: url("/brand/curves.svg") center / cover no-repeat;
+  mask-image:
+    linear-gradient(90deg, transparent 46%, black 69%),
+    linear-gradient(black calc(100% - 90px), transparent);
+  mask-composite: intersect;
+  content: "";
 }
 .hero h1 {
-  max-width: 15ch;
+  max-width: 10.4em;
   color: var(--ink);
-  font-size: clamp(38px, 5.2vw, 62px);
-  font-weight: 600;
-  line-height: 1.04;
-  letter-spacing: -0.045em;
-  text-wrap: balance;
+  font-size: clamp(42px, 5.2vw, 68px);
+  font-weight: 530;
+  line-height: 1.055;
+  letter-spacing: -0.048em;
 }
 .hero p {
-  max-width: 38em;
-  margin-top: 20px;
+  max-width: min(32em, 53vw);
+  margin-top: 22px;
   color: var(--muted);
   font-size: clamp(16px, 1.4vw, 18px);
   line-height: 1.55;
@@ -33,9 +40,31 @@
 .hero-actions {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
   gap: 10px;
   margin-top: 30px;
+}
+@media (max-width: 800px) {
+  .hero {
+    padding-block: 48px clamp(100px, 22vw, 145px);
+  }
+  .hero::before {
+    top: auto;
+    height: clamp(230px, 52vw, 380px);
+    background-position: right 86%;
+    mask-image:
+      linear-gradient(115deg, transparent 24%, black 77%),
+      linear-gradient(transparent, black 55%, black calc(100% - 90px), transparent);
+  }
+  .hero h1 {
+    font-size: clamp(29px, 8.7vw, 52px);
+  }
+  .hero p {
+    max-width: 34em;
+    margin-top: 16px;
+  }
+  .hero-actions {
+    margin-top: 24px;
+  }
 }
 .install {
   display: flex;
@@ -50,6 +79,20 @@
 }
 .install code {
   font: 450 14px var(--font-mono);
+}
+
+@media (max-width: 430px) {
+  .hero .button-big {
+    padding-inline: 12px;
+    font-size: 14px;
+  }
+  .install {
+    gap: 3px;
+    padding-inline: 10px 3px;
+  }
+  .install code {
+    font-size: 13px;
+  }
 }
 
 /* Sections, divided by lines */
@@ -235,13 +278,8 @@
   display: grid;
   grid-template-columns: 2fr repeat(4, 1fr);
   gap: 32px;
-  padding: 48px var(--gutter) 72px;
+  padding-block: 48px 72px;
   font-size: 14px;
-}
-.site-footer strong {
-  color: var(--ink);
-  font-weight: 600;
-  letter-spacing: -0.015em;
 }
 .site-footer p {
   margin-top: 6px;

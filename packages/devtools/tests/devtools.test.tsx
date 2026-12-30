@@ -29,6 +29,7 @@ describe('<Devtools source={run}>', () => {
     await runToWait(run)
     await waitFor(() => expect(closed.textContent).toBe('Waiting for payment.captured'))
     fireEvent.click(closed)
+    expect(document.querySelector('.owd-mark')?.getAttribute('aria-hidden')).toBe('true')
     expect(answer()).toBe('Waiting for payment.captured')
     // The keyboard goes with the reader: into the panel, and back to the button.
     expect(document.activeElement).toBe(screen.getByRole('region', { name: 'Devtools' }))

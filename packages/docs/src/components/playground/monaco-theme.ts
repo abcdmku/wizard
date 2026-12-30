@@ -17,23 +17,23 @@ interface Palette {
 
 const LIGHT: Palette = {
   paper: '#ffffff',
-  raised: '#fafafa',
-  text: '#3f3f46',
-  keyword: '#2d5bd0',
+  raised: '#f6f8fb',
+  text: '#363d4b',
+  keyword: '#214fff',
   string: '#1a7441',
-  comment: '#6b6b76',
+  comment: '#616c81',
   quiet: '#d8dbe4',
   fault: '#dc2626',
 }
 
 const DARK: Palette = {
-  paper: '#101011',
-  raised: '#1a1a1d',
-  text: '#c8c8d0',
-  keyword: '#8fb4ff',
+  paper: '#0e121b',
+  raised: '#191f2b',
+  text: '#c9d1df',
+  keyword: '#94b8ff',
   string: '#8fd6a5',
-  comment: '#80808c',
-  quiet: '#2c2c33',
+  comment: '#8c99af',
+  quiet: '#283244',
   fault: '#f87171',
 }
 

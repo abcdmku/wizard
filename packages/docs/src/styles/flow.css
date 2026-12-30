@@ -232,7 +232,7 @@
 }
 .dark .frame {
   background: var(--panel);
-  --bg: #101011;
+  --bg: var(--panel);
 }
 .run-bar {
   display: flex;

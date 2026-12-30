@@ -3,6 +3,7 @@ import { Menu, X } from 'lucide-react'
 import { type ReactNode, useEffect, useRef } from 'react'
 import { site } from '../lib/site'
 import { SearchDialog } from './search-dialog'
+import { SiteName } from './site-name'
 import { ThemeToggle } from './theme-toggle'
 
 /** Everything in the docs sidebar except the package reference. */
@@ -56,10 +57,7 @@ export function SiteHeader({ currentSlug, menu }: SiteHeaderProps) {
 
   return (
     <header className="site-header">
-      <Link to="/" className="site-name" aria-label="OpenWizard home">
-        <Mark />
-        <span>{site.name}</span>
-      </Link>
+      <SiteName />
       <nav className="site-links" aria-label="Main">
         <MainLinks currentSlug={currentSlug} />
       </nav>
@@ -94,22 +92,6 @@ export function SiteHeader({ currentSlug, menu }: SiteHeaderProps) {
         {menu?.(close)}
       </dialog>
     </header>
-  )
-}
-
-/** A W drawn as a flow, from an open stop to a finished one. */
-function Mark() {
-  return (
-    <svg className="site-mark" viewBox="0 0 32 24" fill="none" aria-hidden="true">
-      <path
-        d="M5 5l6 14 5-10 5 10 6-14"
-        stroke="currentColor"
-        strokeWidth="2.6"
-        strokeLinejoin="round"
-      />
-      <circle cx="5" cy="5" r="3" fill="var(--bg)" stroke="currentColor" strokeWidth="2.2" />
-      <circle cx="27" cy="5" r="4" fill="currentColor" />
-    </svg>
   )
 }
 

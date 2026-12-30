@@ -124,7 +124,7 @@ label.view-row:hover {
   transition: translate 0.12s;
 }
 .view-row input[role="switch"]:checked {
-  background: var(--ink);
+  background: var(--run);
 }
 .view-row input[role="switch"]:checked::after {
   translate: 12px;
@@ -146,7 +146,7 @@ label.view-row:hover {
 .segments label:has(:checked) {
   background: var(--bg);
   box-shadow: 0 0 0 1px var(--line);
-  color: var(--ink);
+  color: var(--run);
 }
 .segments label:has(:focus-visible) {
   outline: 2px solid var(--run);

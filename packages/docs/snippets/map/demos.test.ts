@@ -3,6 +3,7 @@ import type { AnyWizardDefinition, Run } from '@openwizard/core'
 import { inspect } from '@openwizard/core/inspect'
 import { createTestScheduler } from '@openwizard/core/testing'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { captionFor } from '../../src/components/landing/run-window'
 import { demoFor, demoNames } from '../../src/components/map/demos'
 import { actionsFor } from '../../src/components/map/flow-demo'
 import { readStops, stopKey } from '../../src/components/map/run-stops'
@@ -34,6 +35,14 @@ describe('live examples', () => {
   const failing = new Set(['undo', 'trip'])
   beforeEach(() => vi.useFakeTimers())
   afterEach(() => vi.useRealTimers())
+
+  it('points to the interrupted step after a restart and distinguishes a refund from shipping', () => {
+    expect(captionFor({ phase: 'halted', wasStopped: true, action: 'Retry reserve' })).toContain(
+      'Retry reserve',
+    )
+    expect(captionFor({ phase: 'done', wasStopped: true, refunded: true })).toContain('refunded')
+    expect(captionFor({ phase: 'done', wasStopped: true })).toContain('charged once')
+  })
 
   it.each(demoNames)('%s runs to its end', async (name) => {
     const run = await playThrough(name)

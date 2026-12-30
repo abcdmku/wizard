@@ -1,5 +1,6 @@
 /* The live run on the landing page: code, a timeline of the steps and the event log */
 .run-window {
+  position: relative;
   padding-bottom: clamp(48px, 6vw, 80px);
 }
 .run-window .frame {
@@ -92,17 +93,13 @@
   background: color-mix(in srgb, var(--bad) 10%, transparent);
 }
 .run-window-caption {
-  max-width: 46em;
-  min-height: 3em;
-  margin: 16px auto 0;
+  padding: 0 14px 12px;
   color: var(--muted);
   font-size: 14px;
   line-height: 1.5;
-  text-align: center;
-  text-wrap: balance;
 }
 
-@media (max-width: 860px) {
+@media (max-width: 1060px) {
   .timeline .flow-line {
     grid-template-columns: 62px minmax(0, 1fr) 96px;
   }
@@ -114,5 +111,19 @@
   /* Half the marks fit. */
   .axis span:nth-child(even) {
     display: none;
+  }
+}
+@media (max-width: 370px) {
+  .axis span:not(:first-child) {
+    display: none;
+  }
+}
+@media (max-width: 620px) {
+  .run-window .run-actions {
+    height: auto;
+  }
+  .run-window .run-actions .button {
+    flex: 1 0 auto;
+    justify-content: center;
   }
 }

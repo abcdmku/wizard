@@ -11,8 +11,16 @@
   flex: none;
   color: var(--ink);
 }
-.mark-start {
-  fill: var(--bg);
+.brand img {
+  filter: brightness(0);
+}
+:root[data-theme="dark"] .brand img {
+  filter: brightness(0) invert(1);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .brand img {
+    filter: brightness(0) invert(1);
+  }
 }
 .crumbs {
   display: flex;

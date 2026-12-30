@@ -1,6 +1,8 @@
 {
   "$schema": "https://typedoc.org/schema.json",
   "name": "OpenWizard API",
+  "favicon": "public/brand/favicon.svg",
+  "customCss": "typedoc/brand.css",
   "entryPoints": [
     "typedoc/core.ts",
     "typedoc/core-inspect.ts",

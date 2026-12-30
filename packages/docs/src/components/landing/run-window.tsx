@@ -4,6 +4,7 @@ import { RunActions } from '../map/demo'
 import { FlowMap } from '../map/flow-map'
 import { markSteps } from '../map/mark-step'
 import { RunLog } from '../map/run-log'
+import { stopKey } from '../map/run-stops'
 import { StatusChip } from '../map/status'
 import { type RunPhase, type StepTime, useFlowRun } from '../map/use-flow-run'
 import { orderDemo } from './order-wizard'
@@ -11,18 +12,32 @@ import { orderDemo } from './order-wizard'
 /** The timeline shows at least this much, so the first bars do not start out full width. */
 const MIN_SPAN_MS = 9000
 
-function captionFor(phase: RunPhase, wasStopped: boolean): string {
-  if (phase === 'dead')
-    return 'The bank may have taken the payment, but this process never heard back. Resume the run from its last snapshot.'
-  if (phase === 'waiting' && wasStopped)
-    return 'The resumed run sent the same idempotency key, so the bank returned the first receipt. Now it waits for an approval.'
+export function captionFor({
+  phase,
+  wasStopped,
+  refunded,
+  action,
+}: {
+  phase: RunPhase
+  wasStopped: boolean
+  refunded?: boolean
+  action?: string | undefined
+}): string {
+  if (phase === 'dead') return 'The process stopped. Resume the order from its last saved step.'
+  if (phase === 'halted')
+    return action
+      ? `One step needs your approval to run again. Select ${action} to continue.`
+      : 'One step needs your approval to run again.'
   if (phase === 'waiting')
-    return 'Both steps finished, so the run waits for an approval. It can wait for 48 hours.'
+    return 'Payment received. Approve the order to ship it, or skip 48 hours to see the refund.'
+  if (phase === 'done' && refunded) return 'Approval timed out. The payment was refunded.'
   if (phase === 'done')
     return wasStopped
       ? 'The order shipped, and the card was charged once.'
       : 'The order shipped. Run it again and stop the process during the payment.'
-  return 'This order runs in your browser. Stop the process during the payment, then resume it.'
+  if (wasStopped)
+    return 'The order resumed from saved progress. The bank recognizes the same payment.'
+  return 'Stop the process during payment, then resume it to see how the order recovers.'
 }
 
 /** A real run beside its code. The reader can stop the process and resume from the snapshot. */
@@ -52,6 +67,14 @@ export function RunWindow({ children }: { readonly children: ReactNode }) {
           <StatusChip phase={phase} />
           <RunActions flow={flow} />
         </header>
+        <p className="run-window-caption" aria-live="polite">
+          {captionFor({
+            phase,
+            wasStopped: outage !== null,
+            refunded: stops?.get(stopKey([], 'refund'))?.kind === 'done',
+            action: flow.actions[0]?.label,
+          })}
+        </p>
         <div className="run-window-body">
           <div className="run-window-code">{children}</div>
           <div className="run-window-run">
@@ -78,9 +101,6 @@ export function RunWindow({ children }: { readonly children: ReactNode }) {
           </div>
         </div>
       </div>
-      <p className="run-window-caption" aria-live="polite">
-        {captionFor(phase, outage !== null)}
-      </p>
     </section>
   )
 }

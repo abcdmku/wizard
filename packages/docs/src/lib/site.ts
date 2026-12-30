@@ -4,10 +4,11 @@ const sourceUrl = import.meta.env.VITE_SOURCE_URL
 
 export const site = {
   name: 'OpenWizard',
-  tagline: 'TypeScript workflows that can wait, retry, and resume.',
+  tagline: 'Workflows that pick up where they left off.',
   /** Used in search results. */
   description:
-    'OpenWizard runs typed TypeScript workflows that can collect input, wait for events, retry failed work, and resume from saved state.',
+    'Keep payments, approvals and onboarding moving through delays and outages. OpenWizard lets your TypeScript app retry failed steps and resume from saved progress, even days later.',
+  shareImage: `https://${repository.split('/')[0]}.github.io${withBase('/brand/cover.jpg')}`,
   repositoryUrl: `https://github.com/${repository}`,
   /** Files of the branch this site was built from. */
   sourceUrl,

@@ -130,7 +130,7 @@
 .play-stage-controls input::-webkit-slider-runnable-track {
   height: 3px;
   border-radius: 3px;
-  background: linear-gradient(to right, var(--ink) var(--done), var(--line-strong) var(--done));
+  background: linear-gradient(to right, var(--run) var(--done), var(--line-strong) var(--done));
 }
 .play-stage-controls input::-moz-range-track {
   height: 3px;
@@ -140,14 +140,14 @@
 .play-stage-controls input::-moz-range-progress {
   height: 3px;
   border-radius: 3px;
-  background: var(--ink);
+  background: var(--run);
 }
 .play-stage-controls input::-webkit-slider-thumb {
   width: 13px;
   height: 13px;
   margin-top: -5px;
   border-radius: 99px;
-  background: var(--ink);
+  background: var(--run);
   box-shadow: 0 0 0 3px var(--bg);
   appearance: none;
 }
@@ -156,7 +156,7 @@
   height: 13px;
   border: none;
   border-radius: 99px;
-  background: var(--ink);
+  background: var(--run);
 }
 .play-stage-controls input:disabled {
   opacity: 0.4;

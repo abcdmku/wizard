@@ -1,12 +1,12 @@
 :root {
   color-scheme: light dark;
-  --bg: light-dark(#ffffff, #0a0a0a);
-  --panel: light-dark(#fafafa, #101011);
-  --line: light-dark(#e4e4e7, #232326);
-  --line-strong: light-dark(#c4c4cc, #45454d);
-  --ink: light-dark(#09090b, #fafafa);
-  --text: light-dark(#3f3f46, #c8c8d0);
-  --muted: light-dark(#60606a, #94949f);
+  --bg: light-dark(#ffffff, #06090e);
+  --panel: light-dark(#f6f8fb, #0e121b);
+  --line: light-dark(#dfe4ed, #242b38);
+  --line-strong: light-dark(#bdc6d6, #414d63);
+  --ink: light-dark(#090b10, #f9faff);
+  --text: light-dark(#363d4b, #c9d1df);
+  --muted: light-dark(#566073, #98a4b8);
   background: var(--bg);
   color: var(--text);
   font:
@@ -66,7 +66,7 @@ h2 {
   gap: 6px;
 }
 .page .flows button[aria-pressed="true"] {
-  border-color: var(--ink);
+  border-color: light-dark(#214fff, #83adff);
 }
 .page .controls {
   display: flex;
@@ -78,8 +78,8 @@ h2 {
 .page .controls button {
   min-width: 142px;
   border-color: transparent;
-  background: var(--ink);
-  color: var(--bg);
+  background: #214fff;
+  color: white;
 }
 .page .controls button:disabled {
   border-color: var(--line);
@@ -88,7 +88,7 @@ h2 {
   cursor: default;
 }
 .page :focus-visible {
-  outline: 2px solid light-dark(#2563eb, #60a5fa);
+  outline: 2px solid light-dark(#214fff, #83adff);
   outline-offset: 2px;
 }
 .controls label {

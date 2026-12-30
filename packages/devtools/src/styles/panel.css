@@ -61,8 +61,12 @@
   gap: 8px;
   min-width: 0;
 }
+.owd .owd-mark {
+  fill: var(--owd-ink);
+}
 .owd .owd-title strong {
   overflow: hidden;
+  min-width: min(6ch, 38%);
   max-width: 200px;
   font-size: 13.5px;
   font-weight: 600;
@@ -83,6 +87,12 @@
 .owd .owd-title .owd-svg {
   width: 13px;
   height: 13px;
+}
+@container owd-panel (max-width: 360px) {
+  /* Keep the name and the Copy run id button when the id itself won't fit. */
+  .owd .owd-title code {
+    display: none;
+  }
 }
 .owd .owd-now {
   display: flex;

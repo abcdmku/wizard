@@ -14,13 +14,15 @@ export function Landing() {
       <MDXProvider components={mdxComponents}>
         <main className="landing">
           <Hero />
-          <RunWindow>
-            <OrderCode />
-          </RunWindow>
-          <Features />
-          <Failures />
-          <Review />
-          <Packages />
+          <div className="landing-content">
+            <RunWindow>
+              <OrderCode />
+            </RunWindow>
+            <Features />
+            <Failures />
+            <Review />
+            <Packages />
+          </div>
         </main>
       </MDXProvider>
       <SiteFooter />

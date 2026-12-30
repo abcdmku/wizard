@@ -1,5 +1,6 @@
 import { Link } from '@tanstack/react-router'
 import { site, withBase } from '../lib/site'
+import { SiteName } from './site-name'
 
 const columns = [
   {
@@ -32,7 +33,7 @@ export function SiteFooter() {
   return (
     <footer className="site-footer">
       <div>
-        <strong>{site.name}</strong>
+        <SiteName />
         <p>Open source under the MIT license.</p>
       </div>
       {columns.map(({ title, links }) => (

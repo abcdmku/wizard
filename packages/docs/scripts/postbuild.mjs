@@ -7,7 +7,7 @@
  *   4. write a redirect for every address that moved
  * The publishable site is `dist/client`.
  */
-import { cpSync, existsSync, rmSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import * as pagefind from 'pagefind'
@@ -59,6 +59,11 @@ if (!existsSync(resolve(typedocOut, 'index.html'))) {
   console.error('[postbuild] typedoc produced no output')
   process.exit(1)
 }
+// TypeDoc emits standalone pages outside the Vite asset pipeline.
+for (const font of ['geist', 'geist-mono']) {
+  const file = `@fontsource-variable/${font}/files/${font}-latin-wght-normal.woff2`
+  cpSync(fileURLToPath(import.meta.resolve(file)), resolve(typedocOut, 'assets', `${font}.woff2`))
+}
 cpSync(typedocOut, resolve(client, 'typedoc'), { recursive: true })
 console.log('[postbuild] typedoc copied to dist/client/typedoc')
 
@@ -72,6 +77,15 @@ const missing = expected.filter((path) => !existsSync(resolve(client, `.${path}`
 if (missing.length > 0) {
   console.error(`[postbuild] ${missing.length} page(s) were not prerendered: ${missing.join(', ')}`)
   process.exit(1)
+}
+// Nested pages must load the same assets as the homepage, including under the Pages base path.
+for (const path of ['/', '/getting-started', '/flows', '/playground']) {
+  const html = readFileSync(resolve(client, `.${path}`, 'index.html'), 'utf8')
+  for (const asset of ['brand/favicon.svg', 'brand/openwizard.svg']) {
+    if (!html.includes(`"${base}${asset}"`) || !existsSync(resolve(client, asset))) {
+      throw new Error(`[postbuild] Missing ${base}${asset} on ${path}`)
+    }
+  }
 }
 console.log(`[postbuild] ${expected.length} pages prerendered, site ready in dist/client`)
 

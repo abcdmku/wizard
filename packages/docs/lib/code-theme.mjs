@@ -23,19 +23,19 @@ const theme = (name, type, { text, keyword, string, name: fn, literal, comment }
 
 export const codeThemes = {
   light: theme('openwizard-light', 'light', {
-    text: '#3f3f46',
-    keyword: '#2d5bd0',
+    text: '#363d4b',
+    keyword: '#214fff',
     string: '#1a7441',
-    name: '#09090b',
+    name: '#090b10',
     literal: '#9a5700',
-    comment: '#6b6b76',
+    comment: '#616c81',
   }),
   dark: theme('openwizard-dark', 'dark', {
-    text: '#c8c8d0',
-    keyword: '#8fb4ff',
+    text: '#c9d1df',
+    keyword: '#94b8ff',
     string: '#8fd6a5',
-    name: '#fafafa',
+    name: '#f9faff',
     literal: '#e8bd7a',
-    comment: '#80808c',
+    comment: '#8c99af',
   }),
 }
