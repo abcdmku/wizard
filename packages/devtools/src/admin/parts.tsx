@@ -1,4 +1,4 @@
-/** Small pieces the three admin screens share. */
+/** Small pieces the admin screens share. */
 import { type ReactElement, type ReactNode, useEffect, useRef } from 'react'
 import { Icon } from '../ui/Icon'
 

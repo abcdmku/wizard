@@ -106,7 +106,8 @@ async function hmac(secret: string, content: string): Promise<string> {
   return btoa(binary)
 }
 
-function constantTimeEqual(left: string, right: string): boolean {
+/** Compare two strings without telling by the time it takes where they differ. */
+export function constantTimeEqual(left: string, right: string): boolean {
   if (left.length !== right.length) return false
   let difference = 0
   for (let index = 0; index < left.length; index++) {

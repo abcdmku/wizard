@@ -247,20 +247,63 @@
   color: var(--owd-ink);
 }
 
-/* The deliveries of a subscription */
-.owd .owd-deliveries > header {
+.owd .owd-check > small {
+  margin-left: auto;
+  overflow: hidden;
+  color: var(--owd-muted);
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The steps that onboard a tenant, and the keys of a service */
+.owd .owd-ordinal {
+  flex: none;
+  width: 16px;
+  color: var(--owd-muted);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.owd .owd-item[aria-current="step"] > .owd-ordinal {
+  color: var(--owd-run);
+}
+.owd .owd-path code {
+  white-space: pre-wrap;
+}
+.owd .owd-stack {
+  display: grid;
+  gap: 24px;
+}
+.owd .owd-key {
+  display: flex;
+  align-items: center;
+  gap: 8px 14px;
+  min-height: 44px;
+  padding: 6px 12px;
+}
+.owd .owd-key > small {
+  flex: 1 1 0;
+  color: var(--owd-muted);
+  font-size: 13px;
+}
+.owd .owd-group > .owd-card + .owd-card {
+  margin-top: 14px;
+}
+
+/* What belongs to the thing above it: its deliveries, or its services */
+.owd .owd-group > header {
   display: flex;
   align-items: center;
   gap: 8px;
   margin-bottom: 10px;
 }
-.owd .owd-deliveries > header h3 {
+.owd .owd-group > header h3 {
   margin-right: auto;
   font-size: 18px;
   font-weight: 580;
   letter-spacing: -0.03em;
 }
-.owd .owd-deliveries > .owd-alert:not(:empty) {
+.owd .owd-group > .owd-alert:not(:empty) {
   margin-bottom: 10px;
 }
 .owd .owd-tail {

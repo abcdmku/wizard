@@ -52,6 +52,14 @@ export interface SubscriptionAPI {
   readonly writeScopes: readonly string[]
 }
 
+/** The management routes of `createTenants`. */
+export interface TenantAPI {
+  readonly path: string
+  /** The scopes a service can be given. */
+  readonly grantable: readonly string[]
+  readonly writeScopes: readonly string[]
+}
+
 const METHODS = ['get', 'post', 'put', 'patch', 'delete', 'head', 'options', 'trace']
 const text = (value: unknown) => (typeof value === 'string' ? value : '')
 
@@ -192,4 +200,22 @@ export function subscriptionAPIsIn(
       },
     ]
   })
+}
+
+/** The tenant routes, found by their shape: tenants that have services. */
+export function tenantAPIIn(
+  document: OpenAPIDocument,
+  operations: readonly Operation[],
+): TenantAPI | undefined {
+  const end = '/{tenantId}/services'
+  const create = operations.find((one) => one.method === 'POST' && one.path.endsWith(end))
+  const fields = follow(document, create?.body)?.properties
+  const scopes = isRecord(fields) && isRecord(fields.scopes) ? fields.scopes : {}
+  return create === undefined
+    ? undefined
+    : {
+        path: create.path.slice(0, -end.length),
+        grantable: isRecord(scopes.items) ? textsOf(scopes.items.enum) : [],
+        writeScopes: create.scopes,
+      }
 }

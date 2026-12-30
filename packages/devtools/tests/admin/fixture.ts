@@ -4,7 +4,10 @@ import {
   combineHTTP,
   createBearerScopeProvider,
   createHTTP,
+  createKeyScopeProvider,
+  createMemoryTenantStore,
   createMemoryWebhookStore,
+  createTenants,
   createWebhookSubscriptions,
 } from '@openwizard/http'
 import { z } from 'zod'
@@ -93,6 +96,43 @@ export function makeAPI() {
           body: JSON.stringify({ endpoint, events: names }),
         }),
       ),
+  }
+}
+
+/** The same orders behind service keys, with the routes that onboard tenants. */
+export function makeTenantAPI() {
+  const store = createMemoryTenantStore()
+  const http = createHTTP(order, {
+    auth: createKeyScopeProvider({ store }),
+    runs: { get: () => undefined, create: ({ input }) => order.create(input) },
+    access: { run: ['create', 'read', 'cancel'], steps: {} },
+  })
+  const tenants = createTenants({
+    store,
+    auth: createBearerScopeProvider<string>({
+      verify: (token) => ({
+        tenantId: 'home',
+        principal: token,
+        scopes: token === 'reader' ? ['tenants:read'] : ['tenants:read', 'tenants:write'],
+      }),
+    }),
+    grants: [http],
+  })
+  const app = combineHTTP([http, tenants])
+  return {
+    document: app.openAPI({ title: 'Orders API', version: '1' }),
+    fetch: app.fetch,
+    /** What a caller with this token gets, or a member of staff without one. */
+    call: async (method: string, path: string, body?: unknown, token = 'admin') => {
+      const response = await app.fetch(
+        new Request(`https://api.test${path}`, {
+          method,
+          headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+          ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+        }),
+      )
+      return { status: response.status, data: (await response.json()).data }
+    },
   }
 }
 

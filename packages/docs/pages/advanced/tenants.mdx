@@ -1,0 +1,55 @@
+# Onboard tenants
+
+Give each system that calls your API its own key, with only the scopes it needs.
+
+```ts file="packages/docs/snippets/advanced/tenants.ts"
+```
+
+- A **tenant** is a customer, a team or a partner. Its id is the `tenantId` that `runs.get` receives.
+- A **service** is one system of a tenant. It holds the scopes.
+- A **key** signs a service in. The service sends it as `Authorization: Bearer owk_...`.
+
+`grants` lists the routes a service may call. The scopes those routes require are the only ones a service can be given.
+
+## Onboard with the admin screens
+
+[`<Admin>`](/packages/admin) shows a **Tenants** screen when the API has these routes. Its guide creates the tenant, adds the service, shows which routes the chosen scopes open and issues the key.
+
+## Onboard with requests
+
+| Route | Does |
+|---|---|
+| `GET`, `POST /tenants` | List tenants. Create one from `{ name, id? }` |
+| `GET`, `PATCH /tenants/:tenantId` | Read, rename, suspend or resume a tenant |
+| `GET`, `POST /tenants/:tenantId/services` | List its services. Add one from `{ name, scopes }` |
+| `GET`, `PATCH /tenants/:tenantId/services/:serviceId` | Read a service. Change its name, scopes or status |
+| `GET`, `POST .../services/:serviceId/keys` | List its keys. Issue one from `{ expiresAt? }` |
+| `POST .../keys/:keyId/revoke` | Close a key for good |
+
+Reading needs `tenants:read` and changing needs `tenants:write`. Whoever has `tenants:write` can create a key for any tenant, so give it to few people. `createTenants` throws if `grants` would let a service have either scope.
+
+## Take access away
+
+| Do | Result |
+|---|---|
+| Revoke a key | It stops working for good. Other keys of the service go on |
+| Change the scopes of a service | Its keys have the new scopes from the next request |
+| Suspend a service or a tenant | Every key below it stops working until you resume it |
+
+Each of these counts from the next request on. A [stream](/advanced/http#connect-a-browser) that is open already goes on until it ends.
+
+To replace a key, issue a second one, give it to the service, then revoke the first. A suspended tenant still receives the webhooks it subscribed to. Pause those subscriptions too.
+
+## Let people and services share routes
+
+`verify` of `createKeyScopeProvider` receives every bearer token that is not a key. Use it to accept the tokens of people on the same routes.
+
+```ts
+const auth = createKeyScopeProvider({ store, verify: verifyPerson })
+```
+
+`principal` is `{ kind: 'service', id, name, keyId }` for a service, or what `verify` returned.
+
+## Keep them in a database
+
+The memory store loses its keys on a restart. [Write a tenant store](/packages/http#write-a-tenant-store) for production. A store holds the SHA-256 hash of each key and never the key.

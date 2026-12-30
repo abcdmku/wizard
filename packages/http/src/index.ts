@@ -105,3 +105,27 @@ export {
   type OAuth2ScopeProviderOptions,
 } from './scopes'
 export { type SignWebhookInput, signWebhook, type WebhookSignatureHeaders } from './signature'
+export {
+  createKeyScopeProvider,
+  type KeyScopeProviderOptions,
+  type ServicePrincipal,
+} from './tenant-key'
+export { createMemoryTenantStore } from './tenant-store'
+export type {
+  Tenant,
+  TenantAuthorizationContext,
+  TenantFailureContext,
+  TenantKey,
+  TenantKeyOwner,
+  TenantKeyView,
+  TenantOperation,
+  TenantPatch,
+  TenantScopes,
+  TenantService,
+  TenantServicePatch,
+  TenantStatus,
+  TenantStore,
+  Tenants,
+  TenantsOptions,
+} from './tenant-types'
+export { createTenants } from './tenants'

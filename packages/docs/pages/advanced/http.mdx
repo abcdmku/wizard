@@ -7,7 +7,7 @@ Serve a wizard over HTTP: a run API for your clients and signed webhook routes f
 
 - `http.fetch` takes a `Request` and returns a `Response`. Any runtime that serves those can host it, and `withNitro` adds it to a Nitro app. `http.openAPI({ title, version })` returns the OpenAPI 3.1 document.
 - `access` lists what callers may do. A capability you leave out gets no route.
-- `verify` turns a bearer token into a tenant, a principal and scopes. The routes require `approval:read`, `approval:create` and `approval:command`.
+- `verify` turns a bearer token into a tenant, a principal and scopes. The routes require `approval:read`, `approval:create` and `approval:command`. To issue keys instead, [onboard tenants](/advanced/tenants).
 - `runs.get` receives the caller's `tenantId` and must return only that tenant's runs. `resolve` receives a verified delivery and decides which run its sender may reach. A valid signature proves the sender knows the secret, nothing more.
 - Return a [durable host](/advanced/server) handle from `runs.get` and `resolve` when several processes serve the routes.
 

@@ -46,7 +46,7 @@
   font-size: 12.5px;
 }
 
-/* The header: whose API this is, and its three screens */
+/* The header: whose API this is, and its screens */
 .owd .owd-topbar {
   position: sticky;
   top: var(--owd-top);
@@ -289,7 +289,7 @@
 .owd :is(button:not([aria-current="true"]), label).owd-item:hover {
   background: color-mix(in srgb, var(--owd-ink) 4%, transparent);
 }
-.owd .owd-item[aria-current="true"] {
+.owd .owd-item:is([aria-current="true"], [aria-current="step"]) {
   background: var(--owd-tint);
   box-shadow: inset 3px 0 var(--owd-run);
 }

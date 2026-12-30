@@ -31,7 +31,7 @@ A reader can dock, resize, reorder and hide its parts, and the panel remembers t
 
 ## Admin screens
 
-`@openwizard/devtools/admin` manages the API that [`@openwizard/http`](../http) generates. It lists webhook subscriptions and their deliveries, explains every endpoint, and shows what a set of scopes opens.
+`@openwizard/devtools/admin` manages the API that [`@openwizard/http`](../http) generates. It onboards tenants and issues the keys of their services, lists webhook subscriptions and their deliveries, explains every endpoint, and shows what a set of scopes opens.
 
 ```tsx
 import { Admin } from '@openwizard/devtools/admin'
@@ -100,14 +100,16 @@ See the [admin reference](../docs/pages/packages/admin.mdx) and [example 14](../
 
 | Export | Kind | Summary | Source |
 |---|---|---|---|
-| `Admin` | function | Three admin screens for the API that `@openwizard/http` generates. Webhooks manages who receives | [src](../../packages/devtools/src/admin/Admin.tsx#L53) |
+| `Admin` | function | Admin screens for the API that `@openwizard/http` generates. Tenants onboards the systems that | [src](../../packages/devtools/src/admin/Admin.tsx#L56) |
 | `AdminConnection` | interface | How the admin screens reach an API. | [src](../../packages/devtools/src/admin/connection.ts#L5) |
-| `AdminProps` | interface | `<Admin>` props. Only `document` is required. | [src](../../packages/devtools/src/admin/Admin.tsx#L20) |
-| `AdminScreen` | type | A screen of `<Admin>`. | [src](../../packages/devtools/src/admin/Admin.tsx#L17) |
+| `AdminProps` | interface | `<Admin>` props. Only `document` is required. | [src](../../packages/devtools/src/admin/Admin.tsx#L21) |
+| `AdminScreen` | type | A screen of `<Admin>`. | [src](../../packages/devtools/src/admin/Admin.tsx#L18) |
 | `EndpointExplorer` | function | Read an API without leaving the page: what each route takes and answers, the scopes it needs, | [src](../../packages/devtools/src/admin/endpoints/EndpointExplorer.tsx#L32) |
 | `EndpointExplorerProps` | interface | `<EndpointExplorer>` props. | [src](../../packages/devtools/src/admin/endpoints/EndpointExplorer.tsx#L11) |
 | `ScopeExplorer` | function | Choose scopes and see which routes they open. Use it to decide what to grant a new client: the | [src](../../packages/devtools/src/admin/scopes/ScopeExplorer.tsx#L31) |
 | `ScopeExplorerProps` | interface | `<ScopeExplorer>` props. It keeps the chosen scopes itself unless you pass `selected`. | [src](../../packages/devtools/src/admin/scopes/ScopeExplorer.tsx#L13) |
+| `TenantManager` | function | Onboard the systems that call your API. A guide creates a tenant, adds a service with the scopes | [src](../../packages/devtools/src/admin/tenants/TenantManager.tsx#L32) |
+| `TenantManagerProps` | interface | `<TenantManager>` props. | [src](../../packages/devtools/src/admin/tenants/TenantManager.tsx#L16) |
 | `WebhookManager` | function | Manage the webhooks of `createWebhookSubscriptions`: create a subscription, change its endpoint | [src](../../packages/devtools/src/admin/webhooks/WebhookManager.tsx#L38) |
 | `WebhookManagerProps` | interface | `<WebhookManager>` props. The API decides whose subscriptions these are, from `headers`. | [src](../../packages/devtools/src/admin/webhooks/WebhookManager.tsx#L21) |
 

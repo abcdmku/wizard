@@ -3,11 +3,11 @@ import type { OpenAPIDocument } from '@openwizard/http'
 import { type CSSProperties, type ReactElement, useMemo, useState } from 'react'
 import { useControlled } from '../../hooks/use-controlled'
 import type { DevtoolsTheme } from '../../types'
-import { Icon } from '../../ui/Icon'
 import { CopyButton } from '../../ui/IconButton'
 import { Root } from '../../ui/Root'
-import { isOpen, operationsOf, scopesIn } from '../api-document'
+import { isOpen, operationsOf, scopesIn, tenantAPIIn } from '../api-document'
 import { Card, Pills, Screen, Split } from '../parts'
+import { Route, routes } from './Route'
 
 /** `<ScopeExplorer>` props. It keeps the chosen scopes itself unless you pass `selected`. @public */
 export interface ScopeExplorerProps {
@@ -25,7 +25,7 @@ export interface ScopeExplorerProps {
 /**
  * Choose scopes and see which routes they open. Use it to decide what to grant a new client: the
  * copy button puts the chosen scopes in the clipboard, separated by spaces as OAuth expects.
- * It grants nothing. Your `verify` function decides what a token holds.
+ * It grants nothing. `<TenantManager>` gives scopes to a service, or your `verify` function does.
  * @public
  */
 export function ScopeExplorer(props: ScopeExplorerProps): ReactElement {
@@ -59,7 +59,11 @@ export function ScopeScreen(props: ScopeExplorerProps): ReactElement {
   return (
     <Screen
       title="Scopes"
-      about="Choose scopes to see which routes they open. Nothing here grants access."
+      about={`Choose scopes to see which routes they open. ${
+        tenantAPIIn(document, operations) === undefined
+          ? 'Nothing here grants access.'
+          : 'To give them to a service, open Tenants.'
+      }`}
     >
       <Split
         label="Scopes"
@@ -104,33 +108,9 @@ export function ScopeScreen(props: ScopeExplorerProps): ReactElement {
           end={<Pills label="Access" options={ACCESS} value={access} onChange={setAccess} />}
         >
           <ul className="owd-list">
-            {shown.map((one) => {
-              const missing = one.scopes.filter((scope) => !granted.has(scope))
-              return (
-                <li
-                  key={one.key}
-                  className="owd-item"
-                  data-tone={missing.length > 0 ? undefined : 'done'}
-                >
-                  <Icon name={missing.length > 0 ? 'close' : 'check'} />
-                  <span className="owd-lines">
-                    <strong>{one.summary}</strong>
-                    <small>
-                      <code>
-                        {one.method} {one.path}
-                      </code>
-                    </small>
-                  </span>
-                  <small>
-                    {missing.length > 0
-                      ? `Needs ${missing.join(' and ')}`
-                      : one.scopes.length === 0
-                        ? 'Open without a scope'
-                        : 'Open'}
-                  </small>
-                </li>
-              )
-            })}
+            {shown.map((one) => (
+              <Route key={one.key} operation={one} granted={granted} />
+            ))}
             {shown.length === 0 && <li className="owd-empty">No route is {access}.</li>}
           </ul>
         </Card>
@@ -143,4 +123,3 @@ const ACCESS = [
   ['open', 'Open'],
   ['closed', 'Closed'],
 ] as const
-const routes = (count: number) => (count === 1 ? '1 route' : `${count} routes`)

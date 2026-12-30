@@ -160,7 +160,7 @@ interface AnyHTTPResource {
   handle(request: Request): Promise<Response>;
 }
 /**
- * Routes plus the OpenAPI components they reference: what `createHTTP` and
+ * Routes plus the OpenAPI components they reference: what `createHTTP`, `createTenants` and
  * `createWebhookSubscriptions` return, and what `combineHTTP` composes.
  * @public
  */
@@ -200,8 +200,8 @@ interface CombineHTTPOptions {
   readonly cors?: CORSOptions;
 }
 /**
- * Serve several sources (`createHTTP` results, `createWebhookSubscriptions`) as one handler with
- * one OpenAPI document. Duplicate routes, resource ids, operation ids and conflicting component
+ * Serve several sources (`createHTTP`, `createWebhookSubscriptions`, `createTenants`) as one
+ * handler with one OpenAPI document. Duplicate routes, resource ids, operation ids and conflicting component
  * definitions throw here, at startup.
  * @public
  */
@@ -851,5 +851,176 @@ interface SignWebhookInput {
  */
 declare function signWebhook(input: SignWebhookInput): Promise<WebhookSignatureHeaders>;
 //#endregion
-export { type APIMaybePromise, type AnyHTTPResource, type BearerScopeProviderOptions, type CORSOptions, type CombineHTTPOptions, type CreateHTTPOptions, type DurableHostFailure, type DurableRunHandle, type HTTPAccess, type HTTPErrorBody, type HTTPFailureContext, type HTTPHandler, type HTTPOperation, type HTTPResourceMethod, type HTTPRunAPIOptions, type HTTPScopes, type HTTPSource, type IdempotencyClaim, type IdempotencyStore, type IdempotentResponse, type JSONSchema, type MemoryIdempotencyStoreOptions, MemoryWebhookStore, type OAuth2ScopeProviderOptions, type OpenAPIContribution, type OpenAPIDocument, type OpenAPIInfo, type OpenAPIOperation, type OpenAPITag, type OutboundWebhookEvent, type OutboundWebhookEventData, type OutboundWebhookEventInput, type OutboundWebhookEvents, type OutboundWebhookFailureContext, type ReceiverOptions, type RunAccess, type RunCreation, type RunDataLayer, type RunHandle, type RunLookup, type ScopeAuthorizationContext, type ScopeIdentity, type ScopeProvider, type ScopeProviderDocumentation, type SignWebhookInput, type StandardWebhookEnvelope, type StepAccessFor, type VerifiedWebhookDelivery, type WebhookDelivery, type WebhookDeliveryClaim, type WebhookDeliveryOptions, type WebhookDeliveryOutcome, type WebhookDeliveryQuery, type WebhookDeliverySettlement, type WebhookDeliveryStatus, type WebhookDeliveryView, type WebhookEndpointPolicy, type WebhookEndpointPolicyContext, type WebhookEndpointValidationOptions, type WebhookEnqueueResult, type WebhookIdentifierOptions, type WebhookPublishRejected, type WebhookPublishResult, type WebhookPublished, type WebhookSecret, type WebhookSignatureContext, type WebhookSignatureHeaders, type WebhookStore, type WebhookSubscription, type WebhookSubscriptionAuthorizationContext, type WebhookSubscriptionOperation, type WebhookSubscriptionPatch, type WebhookSubscriptionQuery, type WebhookSubscriptionScopes, type WebhookSubscriptionStatus, type WebhookSubscriptionView, type WebhookSubscriptions, type WebhookSubscriptionsOptions, type WebhookWorkOptions, type WebhookWorkResult, type WizardHTTP, combineHTTP, createBearerScopeProvider, createHTTP, createMemoryIdempotencyStore, createMemoryWebhookStore, createOAuth2ScopeProvider, createWebhookSubscriptions, signWebhook, validateWebhookEndpoint };
+//#region src/tenant-types.d.ts
+/** `suspended` closes every key below it, until it is `active` again. @public */
+type TenantStatus = 'active' | 'suspended';
+/** One customer, team or partner. Its id is the `tenantId` your `runs.get` receives. @public */
+interface Tenant {
+  readonly id: string;
+  readonly name: string;
+  readonly status: TenantStatus;
+  readonly createdAt: number;
+  readonly updatedAt: number;
+}
+/** One system of a tenant that calls the API, and the scopes each of its keys has. @public */
+interface TenantService {
+  readonly id: string;
+  readonly tenantId: string;
+  readonly name: string;
+  readonly scopes: readonly string[];
+  readonly status: TenantStatus;
+  readonly createdAt: number;
+  readonly updatedAt: number;
+}
+/** Stored key of a service. The key itself is never stored, only its SHA-256 hash. @public */
+interface TenantKey {
+  readonly id: string;
+  readonly tenantId: string;
+  readonly serviceId: string;
+  /** Hex SHA-256 of the whole key. */
+  readonly hash: string;
+  /** Its last four characters, so a person can tell two keys apart. */
+  readonly hint: string;
+  readonly createdAt: number;
+  readonly expiresAt?: number;
+  /** Written at most once a minute. */
+  readonly lastUsedAt?: number;
+  readonly revokedAt?: number;
+}
+/** Key data safe to return through the management API. @public */
+type TenantKeyView = Omit<TenantKey, 'hash'>;
+/** Mutable fields of a stored tenant. @public */
+interface TenantPatch {
+  readonly name?: string;
+  readonly status?: TenantStatus;
+  readonly updatedAt: number;
+}
+/** Mutable fields of a stored service. @public */
+interface TenantServicePatch extends TenantPatch {
+  readonly scopes?: readonly string[];
+}
+/** A key with the service and the tenant it belongs to. @public */
+interface TenantKeyOwner {
+  readonly key: TenantKey;
+  readonly service: TenantService;
+  readonly tenant: Tenant;
+}
+/** Storage contract for tenants, their services and the keys of each service. @public */
+interface TenantStore {
+  /** `false` when the id is taken. Check and write in one atomic operation. */
+  createTenant(tenant: Tenant): APIMaybePromise<boolean>;
+  getTenant(tenantId: string): APIMaybePromise<Tenant | undefined>;
+  listTenants(): APIMaybePromise<readonly Tenant[]>;
+  updateTenant(tenantId: string, patch: TenantPatch): APIMaybePromise<Tenant | undefined>;
+  createService(service: TenantService): APIMaybePromise<void>;
+  getService(tenantId: string, serviceId: string): APIMaybePromise<TenantService | undefined>;
+  listServices(tenantId: string): APIMaybePromise<readonly TenantService[]>;
+  updateService(tenantId: string, serviceId: string, patch: TenantServicePatch): APIMaybePromise<TenantService | undefined>;
+  createKey(key: TenantKey): APIMaybePromise<void>;
+  listKeys(tenantId: string, serviceId: string): APIMaybePromise<readonly TenantKey[]>;
+  /** Keeps the first `revokedAt` when the key is already revoked. */
+  revokeKey(tenantId: string, serviceId: string, keyId: string, revokedAt: number): APIMaybePromise<TenantKey | undefined>;
+  /** Read for every request that carries a key. */
+  findKey(keyId: string): APIMaybePromise<TenantKeyOwner | undefined>;
+  /** Set `lastUsedAt`. */
+  touchKey(keyId: string, lastUsedAt: number): APIMaybePromise<void>;
+}
+/** Operation of the tenant management API passed to authorization callbacks. @public */
+type TenantOperation = 'key:create' | 'key:list' | 'key:revoke' | 'service:create' | 'service:list' | 'service:read' | 'service:update' | 'tenant:create' | 'tenant:list' | 'tenant:read' | 'tenant:update';
+/** Context passed to the authorization callback of `createTenants`. @public */
+interface TenantAuthorizationContext<P> {
+  readonly request: Request;
+  /** The person who manages tenants, with their own `tenantId`. */
+  readonly identity: ScopeIdentity<P>;
+  readonly requiredScopes: readonly string[];
+  readonly operation: TenantOperation;
+  /** The tenant they want to read or change. Absent for a list and a create. */
+  readonly tenantId?: string;
+  readonly serviceId?: string;
+  readonly keyId?: string;
+}
+/** Scope overrides for the tenant management API. @public */
+interface TenantScopes {
+  /** Defaults to `tenants:read`. */
+  readonly read?: readonly string[];
+  /** Defaults to `tenants:write`. */
+  readonly write?: readonly string[];
+}
+/** Context of an unexpected failure of the tenant management API. @public */
+interface TenantFailureContext {
+  readonly operation: TenantOperation;
+  readonly request: Request;
+  readonly tenantId?: string;
+  readonly serviceId?: string;
+}
+/** Options of `createTenants`. @public */
+interface TenantsOptions<P> {
+  readonly store: TenantStore;
+  /**
+   * Signs in the people who manage tenants. Keep it apart from the provider of your other routes,
+   * because whoever has the write scope can create a key for any tenant.
+   */
+  readonly auth: Pick<ScopeProvider<P>, 'authenticate' | 'documentation'>;
+  /** The routes a service may call. The scopes they require are the ones a service can be given. */
+  readonly grants: readonly HTTPSource[];
+  /** Path prefix. Defaults to `/tenants`. */
+  readonly path?: string;
+  readonly scopes?: TenantScopes;
+  /** A policy beyond exact scope matching, such as a tenant that manages only itself. */
+  readonly authorize?: (context: TenantAuthorizationContext<P>) => APIMaybePromise<boolean>;
+  /** Maximum JSON request size. Defaults to 64 KiB. */
+  readonly maxBodyBytes?: number;
+  readonly clock?: () => Date;
+  readonly onError?: (error: unknown, context: TenantFailureContext) => APIMaybePromise<void>;
+}
+/** The tenant management API. Serve it with `combineHTTP([http, tenants])`. @public */
+interface Tenants extends HTTPSource {
+  /** Every scope a service can be given, sorted. */
+  readonly grantable: readonly string[];
+}
+//#endregion
+//#region src/tenant-key.d.ts
+/** The service behind a request that carried one of its keys. @public */
+interface ServicePrincipal {
+  readonly kind: 'service';
+  readonly id: string;
+  readonly name: string;
+  readonly keyId: string;
+}
+/** Options of `createKeyScopeProvider`. @public */
+interface KeyScopeProviderOptions<P> extends Omit<BearerScopeProviderOptions<ServicePrincipal | P>, 'verify'> {
+  /** The store that `createTenants` writes to. */
+  readonly store: Pick<TenantStore, 'findKey' | 'touchKey'>;
+  /** Verifies every bearer token that is not a service key, such as the token of a person. */
+  readonly verify?: (token: string, request: Request) => APIMaybePromise<ScopeIdentity<P> | null>;
+  readonly clock?: () => Date;
+  /** Called when the time of last use could not be stored. The request goes on. */
+  readonly onError?: (error: unknown, context: {
+    readonly keyId: string;
+  }) => APIMaybePromise<void>;
+}
+/**
+ * Sign in the services of `createTenants` by the key in `Authorization: Bearer`. A key stops
+ * working when it expires or is revoked, and while its service or its tenant is suspended.
+ * The store is read for every request, so each of these counts from the next request on. A stream
+ * that is open already goes on until it ends.
+ * @public
+ */
+declare function createKeyScopeProvider<P = never>(options: KeyScopeProviderOptions<P>): ScopeProvider<ServicePrincipal | P>;
+//#endregion
+//#region src/tenant-store.d.ts
+/** Tenants, services and keys in memory, for tests and local processes. @public */
+declare function createMemoryTenantStore(): TenantStore;
+//#endregion
+//#region src/tenants.d.ts
+/**
+ * Routes to onboard the systems that call your API: create a tenant, add a service with the
+ * scopes it needs, and issue its key. `createKeyScopeProvider` with the same store signs the
+ * services in. A service can only be given scopes that the routes in `grants` require, and never
+ * the scopes of these routes.
+ * @public
+ */
+declare function createTenants<P>(options: TenantsOptions<P>): Tenants;
+//#endregion
+export { type APIMaybePromise, type AnyHTTPResource, type BearerScopeProviderOptions, type CORSOptions, type CombineHTTPOptions, type CreateHTTPOptions, type DurableHostFailure, type DurableRunHandle, type HTTPAccess, type HTTPErrorBody, type HTTPFailureContext, type HTTPHandler, type HTTPOperation, type HTTPResourceMethod, type HTTPRunAPIOptions, type HTTPScopes, type HTTPSource, type IdempotencyClaim, type IdempotencyStore, type IdempotentResponse, type JSONSchema, type KeyScopeProviderOptions, type MemoryIdempotencyStoreOptions, MemoryWebhookStore, type OAuth2ScopeProviderOptions, type OpenAPIContribution, type OpenAPIDocument, type OpenAPIInfo, type OpenAPIOperation, type OpenAPITag, type OutboundWebhookEvent, type OutboundWebhookEventData, type OutboundWebhookEventInput, type OutboundWebhookEvents, type OutboundWebhookFailureContext, type ReceiverOptions, type RunAccess, type RunCreation, type RunDataLayer, type RunHandle, type RunLookup, type ScopeAuthorizationContext, type ScopeIdentity, type ScopeProvider, type ScopeProviderDocumentation, type ServicePrincipal, type SignWebhookInput, type StandardWebhookEnvelope, type StepAccessFor, type Tenant, type TenantAuthorizationContext, type TenantFailureContext, type TenantKey, type TenantKeyOwner, type TenantKeyView, type TenantOperation, type TenantPatch, type TenantScopes, type TenantService, type TenantServicePatch, type TenantStatus, type TenantStore, type Tenants, type TenantsOptions, type VerifiedWebhookDelivery, type WebhookDelivery, type WebhookDeliveryClaim, type WebhookDeliveryOptions, type WebhookDeliveryOutcome, type WebhookDeliveryQuery, type WebhookDeliverySettlement, type WebhookDeliveryStatus, type WebhookDeliveryView, type WebhookEndpointPolicy, type WebhookEndpointPolicyContext, type WebhookEndpointValidationOptions, type WebhookEnqueueResult, type WebhookIdentifierOptions, type WebhookPublishRejected, type WebhookPublishResult, type WebhookPublished, type WebhookSecret, type WebhookSignatureContext, type WebhookSignatureHeaders, type WebhookStore, type WebhookSubscription, type WebhookSubscriptionAuthorizationContext, type WebhookSubscriptionOperation, type WebhookSubscriptionPatch, type WebhookSubscriptionQuery, type WebhookSubscriptionScopes, type WebhookSubscriptionStatus, type WebhookSubscriptionView, type WebhookSubscriptions, type WebhookSubscriptionsOptions, type WebhookWorkOptions, type WebhookWorkResult, type WizardHTTP, combineHTTP, createBearerScopeProvider, createHTTP, createKeyScopeProvider, createMemoryIdempotencyStore, createMemoryTenantStore, createMemoryWebhookStore, createOAuth2ScopeProvider, createTenants, createWebhookSubscriptions, signWebhook, validateWebhookEndpoint };
 //# sourceMappingURL=index.d.ts.map
